@@ -1,0 +1,765 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>Forge.OpenAI</name>
+    </assembly>
+    <members>
+        <member name="T:Forge.OpenAI.Authentication.AuthenticationInfo">
+            <summary>Represents the authentication data from a Json configuration</summary>
+        </member>
+        <member name="M:Forge.OpenAI.Authentication.AuthenticationInfo.#ctor">
+            <summary>Initializes a new instance of the <see cref="T:Forge.OpenAI.Authentication.AuthenticationInfo" /> class.</summary>
+        </member>
+        <member name="M:Forge.OpenAI.Authentication.AuthenticationInfo.#ctor(System.String)">
+            <summary>Initializes a new instance of the <see cref="T:Forge.OpenAI.Authentication.AuthenticationInfo" /> class.</summary>
+            <param name="apiKey">The API key.</param>
+            <exception cref="T:System.ArgumentNullException">apiKey</exception>
+            <exception cref="T:System.Security.Authentication.InvalidCredentialException"></exception>
+        </member>
+        <member name="M:Forge.OpenAI.Authentication.AuthenticationInfo.#ctor(System.String,System.String)">
+            <summary>Initializes a new instance of the <see cref="T:Forge.OpenAI.Authentication.AuthenticationInfo" /> class.</summary>
+            <param name="apiKey">The API key.</param>
+            <param name="organization">The organization.</param>
+            <exception cref="T:System.ArgumentNullException">apiKey</exception>
+            <exception cref="T:System.Security.Authentication.InvalidCredentialException"></exception>
+        </member>
+        <member name="P:Forge.OpenAI.Authentication.AuthenticationInfo.ApiKey">
+            <summary>Gets the API key.</summary>
+            <value>The API key.</value>
+        </member>
+        <member name="P:Forge.OpenAI.Authentication.AuthenticationInfo.Organization">
+            <summary>Gets the organization.</summary>
+            <value>The organization.</value>
+        </member>
+        <member name="M:Forge.OpenAI.Authentication.AuthenticationInfo.op_Implicit(System.String)~Forge.OpenAI.Authentication.AuthenticationInfo">
+            <summary>
+            Allows implicit casting from a string, so that a simple string API key can be provided in place of an instance of <see cref="T:Forge.OpenAI.Authentication.AuthenticationInfo"/>.
+            </summary>
+            <param name="key">The API key to convert into a <see cref="T:Forge.OpenAI.Authentication.AuthenticationInfo"/>.</param>
+        </member>
+        <member name="P:Forge.OpenAI.Authentication.AuthenticationInfo.Default">
+            <summary>
+            The default authentication to use when no other auth is specified.
+            This can be set manually, or automatically loaded via environment variables or a config file.
+            </summary>
+        </member>
+        <member name="M:Forge.OpenAI.Authentication.AuthenticationInfo.LoadFromEnvironmentVariables(System.String)">
+            <summary>
+            Attempts to load api keys from environment variables, as "OPENAI_KEY" (or "OPENAI_SECRET_KEY", for backwards compatibility)
+            </summary>
+            <param name="organization">
+            For users who belong to multiple organizations, you can pass a header to specify which organization is used for an API request.
+            Usage from these API requests will count against the specified organization's subscription quota.
+            </param>
+            <returns>
+            Returns the loaded <see cref="T:Forge.OpenAI.Authentication.AuthenticationInfo"/> any api keys were found,
+            or <see langword="null"/> if there were no matching environment vars.
+            </returns>
+        </member>
+        <member name="M:Forge.OpenAI.Authentication.AuthenticationInfo.LoadFromJsonConfigFile(System.String,System.String,System.Boolean)">
+            <summary>
+            Attempts to load api keys from a json configuration file, by default ".openai" in the current directory,
+            optionally traversing up the directory tree.
+            </summary>
+            <param name="directory">
+            The directory to look in, or <see langword="null"/> for the current directory.
+            </param>
+            <param name="filename">
+            The filename of the config file.
+            </param>
+            <param name="searchUp">
+            Whether to recursively traverse up the directory tree if the <paramref name="filename"/> is not found in the <paramref name="directory"/>.
+            </param>
+            <returns>
+            Returns the loaded <see cref="T:Forge.OpenAI.Authentication.AuthenticationInfo"/> any api keys were found,
+            or <see langword="null"/> if it was not successful in finding a config
+            (or if the config file didn't contain correctly formatted API keys)
+            </returns>
+        </member>
+        <member name="M:Forge.OpenAI.Authentication.AuthenticationInfo.LoadFromEnvConfigFile(System.String,System.String,System.Boolean)">
+            Attempts to load api keys from an environment configuration file, by default ".env" in the current directory,
+            optionally traversing up the directory tree.
+            <param name="directory">The directory.</param>
+            <param name="filename">The filename.</param>
+            <param name="searchUp">if set to <c>true</c> [search up].</param>
+            <returns>
+              AuthenticationInfo or null
+            </returns>
+        </member>
+        <member name="T:Forge.OpenAI.Consts">
+            <summary>Constant(s)</summary>
+        </member>
+        <member name="F:Forge.OpenAI.Consts.HTTP_CLIENT_FACTORY_NAME">
+            <summary>The HTTP client factory name</summary>
+        </member>
+        <member name="T:Forge.OpenAI.Infrastructure.ApiHttpClientFactory">
+            <summary>Represents a HttpClient factory with a unique configuration</summary>
+        </member>
+        <member name="M:Forge.OpenAI.Infrastructure.ApiHttpClientFactory.#ctor(Forge.OpenAI.Settings.OpenAIOptions,System.IServiceProvider,Microsoft.Extensions.Logging.ILogger{Forge.OpenAI.Infrastructure.ApiHttpClientFactory})">
+            <summary>Initializes a new instance of the <see cref="T:Forge.OpenAI.Infrastructure.ApiHttpClientFactory" /> class.</summary>
+            <param name="options">The options.</param>
+            <param name="serviceProvider">The serviceProvider.</param>
+            <param name="logger">The logger.</param>
+            <exception cref="T:System.ArgumentNullException">logger
+            or
+            options</exception>
+        </member>
+        <member name="M:Forge.OpenAI.Infrastructure.ApiHttpClientFactory.#ctor(Microsoft.Extensions.Options.IOptions{Forge.OpenAI.Settings.OpenAIOptions},System.IServiceProvider,Microsoft.Extensions.Logging.ILogger{Forge.OpenAI.Infrastructure.ApiHttpClientFactory})">
+            <summary>Initializes a new instance of the <see cref="T:Forge.OpenAI.Infrastructure.ApiHttpClientFactory" /> class.</summary>
+            <param name="options">The options.</param>
+            <param name="serviceProvider">The serviceProvider.</param>
+            <param name="logger">The logger.</param>
+        </member>
+        <member name="M:Forge.OpenAI.Infrastructure.ApiHttpClientFactory.GetHttpClient">
+            <summary>Gets the HTTP client.</summary>
+            <value>The HTTP client.</value>
+        </member>
+        <member name="T:Forge.OpenAI.Infrastructure.ApiHttpLoggerContext">
+            <summary>Represents the Http context logger implementation</summary>
+        </member>
+        <member name="M:Forge.OpenAI.Infrastructure.ApiHttpLoggerContext.#ctor(System.String,Microsoft.Extensions.Logging.ILogger{Forge.OpenAI.Infrastructure.ApiHttpLoggerContext})">
+            <summary>Initializes a new instance of the <see cref="T:Forge.OpenAI.Infrastructure.ApiHttpLoggerContext" /> class.</summary>
+            <param name="logDirectory">The log directory.</param>
+            <param name="logger">The logger (optional).</param>
+            <exception cref="T:System.ArgumentNullException">logDirectory</exception>
+        </member>
+        <member name="P:Forge.OpenAI.Infrastructure.ApiHttpLoggerContext.ContextId">
+            <summary>Gets the context identifier.</summary>
+            <value>The context identifier.</value>
+        </member>
+        <member name="M:Forge.OpenAI.Infrastructure.ApiHttpLoggerContext.LogAsync(System.Object,System.Threading.CancellationToken)">
+            <summary>Logs the specified data.</summary>
+            <param name="data">The data.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+        </member>
+        <member name="T:Forge.OpenAI.Infrastructure.ApiHttpService">
+            <summary>API Http Service implementation</summary>
+        </member>
+        <member name="M:Forge.OpenAI.Infrastructure.ApiHttpService.#ctor(Forge.OpenAI.Interfaces.Infrastructure.IApiHttpClientFactory,Forge.OpenAI.Interfaces.Infrastructure.IApiHttpLoggerService,Forge.OpenAI.Interfaces.Providers.IProviderEndpointService,Forge.OpenAI.Settings.OpenAIOptions,Microsoft.Extensions.Logging.ILogger{Forge.OpenAI.Infrastructure.ApiHttpService})">
+            <summary>Initializes a new instance of the <see cref="T:Forge.OpenAI.Infrastructure.ApiHttpService" /> class.</summary>
+            <param name="httpClientFactory">The HTTP client factory.</param>
+            <param name="apiHttpLoggerService">The API HTTP logger service.</param>
+            <param name="providerEndpointService">The provider endpoint service.</param>
+            <param name="options">The options.</param>
+            <param name="logger">The logger.</param>
+            <exception cref="T:System.ArgumentNullException">httpClientFactory
+            or
+            options</exception>
+        </member>
+        <member name="M:Forge.OpenAI.Infrastructure.ApiHttpService.#ctor(Forge.OpenAI.Interfaces.Infrastructure.IApiHttpClientFactory,Forge.OpenAI.Interfaces.Infrastructure.IApiHttpLoggerService,Forge.OpenAI.Interfaces.Providers.IProviderEndpointService,Microsoft.Extensions.Options.IOptions{Forge.OpenAI.Settings.OpenAIOptions},Microsoft.Extensions.Logging.ILogger{Forge.OpenAI.Infrastructure.ApiHttpService})">
+            <summary>Initializes a new instance of the <see cref="T:Forge.OpenAI.Infrastructure.ApiHttpService" /> class.</summary>
+            <param name="httpClientFactory">The HTTP client factory.</param>
+            <param name="apiHttpLoggerService">The API HTTP logger service.</param>
+            <param name="providerEndpointService">The provider endpoint service.</param>
+            <param name="options">The options.</param>
+            <param name="logger">The logger.</param>
+        </member>
+        <member name="M:Forge.OpenAI.Infrastructure.ApiHttpService.GetAsync``1(System.String,System.Threading.CancellationToken)">
+            <summary>Gets data</summary>
+            <typeparam name="TResult">The type of the result.</typeparam>
+            <param name="uri">The URI.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>The result object</returns>
+        </member>
+        <member name="M:Forge.OpenAI.Infrastructure.ApiHttpService.PostAsync``2(System.String,``0,System.Func{``0,System.Threading.CancellationToken,System.Threading.Tasks.Task{System.Net.Http.HttpContent}},System.Threading.CancellationToken)">
+            <summary>Posts data or creates a resource</summary>
+            <typeparam name="TData">The type of the data.</typeparam>
+            <typeparam name="TResult">The type of the result data.</typeparam>
+            <param name="uri">The URI.</param>
+            <param name="data">The data.</param>
+            <param name="contentFactory">The content factory.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>The result data</returns>
+        </member>
+        <member name="M:Forge.OpenAI.Infrastructure.ApiHttpService.DeleteAsync``1(System.String,System.Threading.CancellationToken)">
+            <summary>Deletes a</summary>
+            <typeparam name="TResult">The type of the result.</typeparam>
+            <param name="uri">The URI.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>The return data</returns>
+        </member>
+        <member name="M:Forge.OpenAI.Infrastructure.ApiHttpService.GetContentAsStream(System.String,System.IO.Stream,System.Threading.CancellationToken)">
+            <summary>Gets the response content as stream and copy data into the result stream</summary>
+            <param name="uri">The URI.</param>
+            <param name="resultStream">The result stream.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              Task
+            </returns>
+        </member>
+        <member name="M:Forge.OpenAI.Infrastructure.ApiHttpService.StreamedGetAsync``1(System.String,System.Action{Forge.OpenAI.Models.Common.HttpOperationResult{``0}},System.Threading.CancellationToken)">
+            <summary>Sends a get asynchronously and handle the response as a stream.</summary>
+            <typeparam name="TResult">The type of the result.</typeparam>
+            <param name="uri">The URI.</param>
+            <param name="resultCallback">The result callback.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              HttpOperationResult
+            </returns>
+        </member>
+        <member name="M:Forge.OpenAI.Infrastructure.ApiHttpService.StreamedPostAsync``2(System.String,``0,System.Action{Forge.OpenAI.Models.Common.HttpOperationResult{``1}},System.Threading.CancellationToken)">
+            <summary>Sends a post asynchronously and handle the response as a stream.</summary>
+            <typeparam name="TData">The type of the data.</typeparam>
+            <typeparam name="TResult">The type of the result.</typeparam>
+            <param name="uri">The URI.</param>
+            <param name="data">The data.</param>
+            <param name="resultCallback">The result callback.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              HttpOperationResult
+            </returns>
+        </member>
+        <member name="M:Forge.OpenAI.Infrastructure.ApiHttpService.StreamedGetAsync``1(System.String,System.Threading.CancellationToken)">
+            <summary>Sends a get asynchronously and handle the response as a stream.</summary>
+            <typeparam name="TResult">The type of the result.</typeparam>
+            <param name="uri">The URI.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              IAsyncEnumerable
+            </returns>
+        </member>
+        <member name="M:Forge.OpenAI.Infrastructure.ApiHttpService.StreamedPostAsync``2(System.String,``0,System.Threading.CancellationToken)">
+            <summary>Sends a post asynchronously and handle the response as a stream.</summary>
+            <typeparam name="TData">The type of the data.</typeparam>
+            <typeparam name="TResult">The type of the result.</typeparam>
+            <param name="uri">The URI.</param>
+            <param name="data">The data.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              IAsyncEnumerable
+            </returns>
+        </member>
+        <member name="M:Forge.OpenAI.Infrastructure.ApiHttpService.StreamedAsync``2(System.Net.Http.HttpMethod,System.String,``0,System.Threading.CancellationToken)">
+            <summary>Perform an API call in streamed mode the asynchronously.</summary>
+            <typeparam name="TData">The type of the data.</typeparam>
+            <typeparam name="TResult">The type of the result.</typeparam>
+            <param name="httpMethod">The HTTP method.</param>
+            <param name="uri">The URI.</param>
+            <param name="data">The data.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              <br />
+            </returns>
+        </member>
+        <member name="M:Forge.OpenAI.Infrastructure.ApiHttpService.ApiCall``2(System.Net.Http.HttpMethod,System.String,``0,System.Func{``0,System.Threading.CancellationToken,System.Threading.Tasks.Task{System.Net.Http.HttpContent}},System.Threading.CancellationToken)">
+            <summary>Perform the API call with the given parameters.</summary>
+            <typeparam name="TData">The type of the data.</typeparam>
+            <typeparam name="TResult">The type of the result.</typeparam>
+            <param name="httpMethod">The HTTP method.</param>
+            <param name="uri">The URI.</param>
+            <param name="data">The data.</param>
+            <param name="contentFactory">The content factory.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>The return value</returns>
+        </member>
+        <member name="M:Forge.OpenAI.Infrastructure.ApiHttpService.StreamedAsync``2(System.Net.Http.HttpMethod,System.String,``0,System.Action{Forge.OpenAI.Models.Common.HttpOperationResult{``1}},System.Threading.CancellationToken)">
+            <summary>Perform the API call in streaming mode the asynchronously.</summary>
+            <typeparam name="TData">The type of the data.</typeparam>
+            <typeparam name="TResult">The type of the result.</typeparam>
+            <param name="httpMethod">The HTTP method.</param>
+            <param name="uri">The URI.</param>
+            <param name="data">The data.</param>
+            <param name="resultCallback">The result callback.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              HttpOperationResult
+            </returns>
+        </member>
+        <member name="T:Forge.OpenAI.Interfaces.Infrastructure.IApiHttpClientFactory">
+            <summary>Represents a HttpClient container which used for unique HttpClient configuration</summary>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Infrastructure.IApiHttpClientFactory.GetHttpClient">
+            <summary>Gets the HTTP client.</summary>
+            <value>The HTTP client.</value>
+        </member>
+        <member name="T:Forge.OpenAI.Interfaces.Infrastructure.IApiHttpLoggerContext">
+            <summary>Represents the logger implementation</summary>
+        </member>
+        <member name="P:Forge.OpenAI.Interfaces.Infrastructure.IApiHttpLoggerContext.ContextId">
+            <summary>Gets the context identifier.</summary>
+            <value>The context identifier.</value>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Infrastructure.IApiHttpLoggerContext.LogAsync(System.Object,System.Threading.CancellationToken)">
+            <summary>Logs the specified data.</summary>
+            <param name="data">The data.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              <br />
+            </returns>
+        </member>
+        <member name="T:Forge.OpenAI.Interfaces.Infrastructure.IApiHttpLoggerService">
+            <summary>Represents the Http Logger service to log network traffic data</summary>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Infrastructure.IApiHttpLoggerService.Create">
+            <summary>Creates a new logger context instance.</summary>
+            <returns>
+              IApiHttpLoggerContext
+            </returns>
+        </member>
+        <member name="T:Forge.OpenAI.Interfaces.Infrastructure.IApiHttpService">
+            <summary>Represents an API Http service interface</summary>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Infrastructure.IApiHttpService.GetAsync``1(System.String,System.Threading.CancellationToken)">
+            <summary>Gets data</summary>
+            <typeparam name="TResult">The type of the result.</typeparam>
+            <param name="uri">The URI.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>The result object</returns>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Infrastructure.IApiHttpService.PostAsync``2(System.String,``0,System.Func{``0,System.Threading.CancellationToken,System.Threading.Tasks.Task{System.Net.Http.HttpContent}},System.Threading.CancellationToken)">
+            <summary>Posts data or creates a resource</summary>
+            <typeparam name="TData">The type of the data.</typeparam>
+            <typeparam name="TResult">The type of the result data.</typeparam>
+            <param name="uri">The URI.</param>
+            <param name="data">The data.</param>
+            <param name="contentFactory">The content factory.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>The result data</returns>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Infrastructure.IApiHttpService.DeleteAsync``1(System.String,System.Threading.CancellationToken)">
+            <summary>Deletes a</summary>
+            <typeparam name="TResult">The type of the result.</typeparam>
+            <param name="uri">The URI.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>The return data</returns>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Infrastructure.IApiHttpService.StreamedGetAsync``1(System.String,System.Action{Forge.OpenAI.Models.Common.HttpOperationResult{``0}},System.Threading.CancellationToken)">
+            <summary>Sends a get asynchronously and handle the response as a stream.</summary>
+            <typeparam name="TResult">The type of the result.</typeparam>
+            <param name="uri">The URI.</param>
+            <param name="resultCallback">The result callback.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              HttpOperationResult
+            </returns>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Infrastructure.IApiHttpService.StreamedPostAsync``2(System.String,``0,System.Action{Forge.OpenAI.Models.Common.HttpOperationResult{``1}},System.Threading.CancellationToken)">
+            <summary>Sends a post asynchronously and handle the response as a stream.</summary>
+            <typeparam name="TData">The type of the data.</typeparam>
+            <typeparam name="TResult">The type of the result.</typeparam>
+            <param name="uri">The URI.</param>
+            <param name="data">The data.</param>
+            <param name="resultCallback">The result callback.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              HttpOperationResult
+            </returns>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Infrastructure.IApiHttpService.StreamedGetAsync``1(System.String,System.Threading.CancellationToken)">
+            <summary>Sends a get asynchronously and handle the response as a stream.</summary>
+            <typeparam name="TResult">The type of the result.</typeparam>
+            <param name="uri">The URI.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              IAsyncEnumerable
+            </returns>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Infrastructure.IApiHttpService.StreamedPostAsync``2(System.String,``0,System.Threading.CancellationToken)">
+            <summary>Sends a post asynchronously and handle the response as a stream.</summary>
+            <typeparam name="TData">The type of the data.</typeparam>
+            <typeparam name="TResult">The type of the result.</typeparam>
+            <param name="uri">The URI.</param>
+            <param name="data">The data.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              IAsyncEnumerable
+            </returns>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Infrastructure.IApiHttpService.GetContentAsStream(System.String,System.IO.Stream,System.Threading.CancellationToken)">
+            <summary>Gets the response content as stream and copy data into the result stream</summary>
+            <param name="uri">The URI.</param>
+            <param name="resultStream">The result stream.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              Task
+            </returns>
+        </member>
+        <member name="T:Forge.OpenAI.Interfaces.Providers.IProviderEndpointService">
+            <summary>Provider endpoint service</summary>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Providers.IProviderEndpointService.BuildBaseUri">
+            <summary>Builds the base URI.</summary>
+            <returns>
+              URI as string
+            </returns>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Providers.IProviderEndpointService.ConfigureHttpRequestHeaders(System.Net.Http.Headers.HttpRequestHeaders)">
+            <summary>Configures the HTTP request headers.</summary>
+            <param name="requestHeaders">The request headers.</param>
+        </member>
+        <member name="T:Forge.OpenAI.Interfaces.Services.IChatCompletionService">
+            <summary>Given a chat conversation, the model will return a chat completion response.</summary>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Services.IChatCompletionService.GetAsync(Forge.OpenAI.Models.ChatCompletions.ChatCompletionRequest,System.Threading.CancellationToken)">
+            <summary>Request a chat completion asynchronously</summary>
+            <param name="request">The request.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              HttpOperationResult
+            </returns>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Services.IChatCompletionService.GetStreamAsync(Forge.OpenAI.Models.ChatCompletions.ChatCompletionRequest,System.Action{Forge.OpenAI.Models.Common.HttpOperationResult{Forge.OpenAI.Models.ChatCompletions.ChatCompletionStreamedResponse}},System.Threading.CancellationToken)">
+            <summary>Request a chat completion asynchronously in streamed mode.</summary>
+            <param name="request">The request.</param>
+            <param name="resultCallback">The result callback which handles the incoming data fragments.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              HttpOperationResult
+            </returns>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Services.IChatCompletionService.GetStreamAsync(Forge.OpenAI.Models.ChatCompletions.ChatCompletionRequest,System.Threading.CancellationToken)">
+            <summary>Request a chat completion asynchronously in streamed mode. This method is only available in .NET Core applications.</summary>
+            <param name="request">The request.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              IAsyncEnumerable
+            </returns>
+        </member>
+        <member name="T:Forge.OpenAI.Interfaces.Services.IEmbeddingsService">
+            <summary>Represents the embeddings service</summary>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Services.IEmbeddingsService.GetAsync(Forge.OpenAI.Models.Embeddings.EmbeddingsRequest,System.Threading.CancellationToken)">
+            <summary>Acquire embeddings asynchronously</summary>
+            <param name="request">The request.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              EmbeddingsResponse
+            </returns>
+        </member>
+        <member name="T:Forge.OpenAI.Interfaces.Services.IFileService">
+            <summary>Represents the file service</summary>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Services.IFileService.GetFileListAsync(System.Threading.CancellationToken)">
+            <summary>Gets the file list asynchronously</summary>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              FileListResponse
+            </returns>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Services.IFileService.UploadFileAsync(Forge.OpenAI.Models.Files.FileUploadRequest,System.Threading.CancellationToken)">
+            <summary>Uploads a file asynchronously</summary>
+            <param name="request">The request.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              FileUploadResponse
+            </returns>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Services.IFileService.GetFileDataAsync(System.String,System.Threading.CancellationToken)">
+            <summary>Gets the file data asynchronous.</summary>
+            <param name="fileId">The file identifier.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              FileDataResponse
+            </returns>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Services.IFileService.DownloadFileAsync(System.String,System.IO.Stream,System.Threading.CancellationToken)">
+            <summary>Downloads the file asynchronous.</summary>
+            <param name="fileId">The file identifier.</param>
+            <param name="resultStream">The result stream.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              Output Stream, which can receive the data from the underlying network stream.
+            </returns>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Services.IFileService.DeleteFileAsync(System.String,System.Threading.CancellationToken)">
+            <summary>Deletes a file by id asynchronously</summary>
+            <param name="fileId">The file identifier.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              FileDeleteResponse
+            </returns>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Services.IFileService.DeleteFileAsync(System.String,System.Int32,System.Int32,System.Threading.CancellationToken)">
+            <summary>Deletes a file by id asynchronously</summary>
+            <param name="fileId">The file identifier.</param>
+            <param name="maxAttempts">The attempts to delete the file in case, if it is still processing.</param>
+            <param name="delayBetweenAttemptsInMilliseconds">The delay between attempts in milliseconds.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              FileDeleteResponse
+            </returns>
+        </member>
+        <member name="T:Forge.OpenAI.Interfaces.Services.IFineTuneService">
+            <summary>Represents the fine tune service</summary>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Services.IFineTuneService.CreateAsync(Forge.OpenAI.Models.FineTunes.FineTuneCreateRequest,System.Threading.CancellationToken)">
+            <summary>Creates a fine tune job asynchronously.</summary>
+            <param name="request">The request.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              FineTuneCreateResponse
+            </returns>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Services.IFineTuneService.GetAsync(System.Threading.CancellationToken)">
+            <summary>Gets the list of fine tune jobs asynchronously.</summary>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              FineTuneListResponse
+            </returns>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Services.IFineTuneService.GetAsync(System.String,System.Threading.CancellationToken)">
+            <summary>Gets a fine tune job data asynchronously.</summary>
+            <param name="fineTuneId">The fine tune identifier.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              FineTuneJobDataResponse
+            </returns>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Services.IFineTuneService.CancelAsync(System.String,System.Threading.CancellationToken)">
+            <summary>Cancels a fine tune job asynchronously.</summary>
+            <param name="fineTuneId">The fine tune identifier.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              FineTuneCancelResponse
+            </returns>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Services.IFineTuneService.DeleteAsync(System.String,System.Threading.CancellationToken)">
+            <summary>Deletes a fine tune model asynchronously, owned by your organization.</summary>
+            <param name="model">The model.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              FineTuneDeleteModelResponse
+            </returns>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Services.IFineTuneService.GetEventsAsync(System.String,System.Threading.CancellationToken)">
+            <summary>Gets the events of a fine tune job asynchronously.</summary>
+            <param name="fineTuneId">The fine tune identifier.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              FineTuneEventsResponse
+            </returns>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Services.IFineTuneService.GetEventsAsStreamAsync(System.String,System.Action{Forge.OpenAI.Models.Common.HttpOperationResult{Forge.OpenAI.Models.FineTunes.FineTuneJobEvent}},System.Threading.CancellationToken)">
+            <summary>
+            Gets the events as stream asynchronous.
+            WARNING: method will block until cancelling with CancellationToken,
+            or the Fine Tune Job cancel called on the API.
+            </summary>
+            <param name="fineTuneId">The fine tune identifier.</param>
+            <param name="resultCallback">The result callback.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              HttpOperationResult
+            </returns>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Services.IFineTuneService.GetEventsAsStreamAsync(System.String,System.Threading.CancellationToken)">
+            <summary>
+            Gets the events as stream asynchronous.
+            WARNING: method will block until cancelling with CancellationToken,
+            or the Fine Tune Job cancel called on the API.
+            </summary>
+            <param name="fineTuneId">The fine tune identifier.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              FineTuneJobEvent
+            </returns>
+        </member>
+        <member name="T:Forge.OpenAI.Interfaces.Services.IImageService">
+            <summary>Represents the image service</summary>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Services.IImageService.CreateImageAsync(Forge.OpenAI.Models.Images.ImageCreateRequest,System.Threading.CancellationToken)">
+            <summary>Creates new image(s) asynchronously</summary>
+            <param name="imageCreateRequest">The image create request.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              ImageCreateResponse
+            </returns>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Services.IImageService.EditImageAsync(Forge.OpenAI.Models.Images.ImageEditRequest,System.Threading.CancellationToken)">
+            <summary>Edits an image asynchronously</summary>
+            <param name="imageEditRequest">The image edit request.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              ImageEditResponse
+            </returns>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Services.IImageService.VariateImageAsync(Forge.OpenAI.Models.Images.ImageVariationRequest,System.Threading.CancellationToken)">
+            <summary>Variates an image asynchronously</summary>
+            <param name="imageVariationRequest">The image variation request.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              ImageVariationResponse
+            </returns>
+        </member>
+        <member name="T:Forge.OpenAI.Interfaces.Services.IModelService">
+            <summary>Represents the model service</summary>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Services.IModelService.GetAsync(System.Threading.CancellationToken)">
+            <summary>Gets the all available models</summary>
+            <param name="cancellationToken">The cancellation token</param>
+            <returns>ModelsResponse</returns>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Services.IModelService.GetAsync(System.String,System.Threading.CancellationToken)">
+            <summary>Gets the specified model</summary>
+            <param name="modelId">The model identifier.</param>
+            <param name="cancellationToken">The cancellation token</param>
+            <returns>
+              Model
+            </returns>
+        </member>
+        <member name="T:Forge.OpenAI.Interfaces.Services.IModerationService">
+            <summary>Moderation service</summary>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Services.IModerationService.GetAsync(Forge.OpenAI.Models.Moderations.ModerationRequest,System.Threading.CancellationToken)">
+            <summary>Acquire moderation</summary>
+            <param name="request">The request.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              ModerationResponse
+            </returns>
+        </member>
+        <member name="T:Forge.OpenAI.Interfaces.Services.IOpenAIService">
+            <summary>Represents the OpenAI service</summary>
+        </member>
+        <member name="P:Forge.OpenAI.Interfaces.Services.IOpenAIService.ModelService">
+            <summary>Gets the model service.</summary>
+            <value>The model service.</value>
+        </member>
+        <member name="P:Forge.OpenAI.Interfaces.Services.IOpenAIService.TextCompletionService">
+            <summary>Gets the text completion service.</summary>
+            <value>The text completion service.</value>
+        </member>
+        <member name="P:Forge.OpenAI.Interfaces.Services.IOpenAIService.TextEditService">
+            <summary>Gets the text edit service.</summary>
+            <value>The text edit service.</value>
+        </member>
+        <member name="P:Forge.OpenAI.Interfaces.Services.IOpenAIService.ModerationService">
+            <summary>Gets the moderation service.</summary>
+            <value>The moderation service.</value>
+        </member>
+        <member name="P:Forge.OpenAI.Interfaces.Services.IOpenAIService.EmbeddingsService">
+            <summary>Gets the embeddings service.</summary>
+            <value>The embeddings service.</value>
+        </member>
+        <member name="P:Forge.OpenAI.Interfaces.Services.IOpenAIService.ImageService">
+            <summary>Gets the image service.</summary>
+            <value>The image service.</value>
+        </member>
+        <member name="P:Forge.OpenAI.Interfaces.Services.IOpenAIService.FileService">
+            <summary>Gets the file service.</summary>
+            <value>The file service.</value>
+        </member>
+        <member name="P:Forge.OpenAI.Interfaces.Services.IOpenAIService.FineTuneService">
+            <summary>Gets the fine tune service.</summary>
+            <value>The fine tune service.</value>
+        </member>
+        <member name="P:Forge.OpenAI.Interfaces.Services.IOpenAIService.TranscriptionService">
+            <summary>Gets the transcription service.</summary>
+            <value>The transcription service.</value>
+        </member>
+        <member name="P:Forge.OpenAI.Interfaces.Services.IOpenAIService.TranslationService">
+            <summary>Gets the translation service.</summary>
+            <value>The translation service.</value>
+        </member>
+        <member name="P:Forge.OpenAI.Interfaces.Services.IOpenAIService.ChatCompletionService">
+            <summary>Gets the chat completion service.</summary>
+            <value>The chat completion service.</value>
+        </member>
+        <member name="T:Forge.OpenAI.Interfaces.Services.ITextCompletionService">
+            <summary>
+            Given a prompt, the model will return one or more predicted completions, <br />
+            and can also return the probabilities of alternative tokens at each position.
+            </summary>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Services.ITextCompletionService.GetAsync(Forge.OpenAI.Models.TextCompletions.TextCompletionRequest,System.Threading.CancellationToken)">
+            <summary>Request a text completion asynchronously</summary>
+            <param name="request">The request.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              HttpOperationResult
+            </returns>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Services.ITextCompletionService.GetStreamAsync(Forge.OpenAI.Models.TextCompletions.TextCompletionRequest,System.Action{Forge.OpenAI.Models.Common.HttpOperationResult{Forge.OpenAI.Models.TextCompletions.TextCompletionResponse}},System.Threading.CancellationToken)">
+            <summary>Request a text completion asynchronously in streamed mode.</summary>
+            <param name="request">The request.</param>
+            <param name="resultCallback">The result callback which handles the incoming data fragments.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              HttpOperationResult
+            </returns>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Services.ITextCompletionService.GetStreamAsync(Forge.OpenAI.Models.TextCompletions.TextCompletionRequest,System.Threading.CancellationToken)">
+            <summary>Request a text completion asynchronously in streamed mode. This method is only available in .NET Core applications.</summary>
+            <param name="request">The request.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              IAsyncEnumerable
+            </returns>
+        </member>
+        <member name="T:Forge.OpenAI.Interfaces.Services.ITextEditService">
+            <summary>Represents a text edit service</summary>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Services.ITextEditService.GetAsync(Forge.OpenAI.Models.TextEdits.TextEditRequest,System.Threading.CancellationToken)">
+            <summary>Request a text edit operation</summary>
+            <param name="request">The request.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              TextEditResponse
+            </returns>
+        </member>
+        <member name="T:Forge.OpenAI.Interfaces.Services.ITranscriptionService">
+            <summary>Represents the transcription service</summary>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Services.ITranscriptionService.GetAsync(Forge.OpenAI.Models.Audio.Transcription.TranscriptionRequest,System.Threading.CancellationToken)">
+            <summary>Request an audio file transcripted and get back the recognised text</summary>
+            <param name="request">The request.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              TranscriptionResponse
+            </returns>
+        </member>
+        <member name="T:Forge.OpenAI.Interfaces.Services.ITranslationService">
+            <summary>Represents the transcription service</summary>
+        </member>
+        <member name="M:Forge.OpenAI.Interfaces.Services.ITranslationService.GetAsync(Forge.OpenAI.Models.Audio.Translation.TranslationRequest,System.Threading.CancellationToken)">
+            <summary>Request an audio file transcripted and get back the recognised text</summary>
+            <param name="request">The request.</param>
+            <param name="cancellationToken">The cancellation token.</param>
+            <returns>
+              TranscriptionResponse
+            </returns>
+        </member>
+        <member name="T:Forge.OpenAI.Models.Audio.Transcription.TranscriptionRequest">
+            <summary>Represents a transcription request</summary>
+        </member>
+        <member name="M:Forge.OpenAI.Models.Audio.Transcription.TranscriptionRequest.#ctor">
+            <summary>Initializes a new instance of the <see cref="T:Forge.OpenAI.Models.Audio.Transcription.TranscriptionRequest" /> class.</summary>
+        </member>
+        <member name="M:Forge.OpenAI.Models.Audio.Transcription.TranscriptionRequest.#ctor(Forge.OpenAI.Models.BinaryContentData,System.String)">
+            <summary>Initializes a new instance of the <see cref="T:Forge.OpenAI.Models.Audio.Transcription.TranscriptionRequest" /> class.</summary>
+            <param name="audioFile">The audio file.</param>
+            <param name="model">The model.</param>
+            <exception cref="T:System.ArgumentNullException">file</exception>
+        </member>
+        <member name="P:Forge.OpenAI.Models.Audio.Transcription.TranscriptionRequest.AudioFile">
+            <summary>
+            The audio file to transcribe, in one of these formats: mp3, mp4, mpeg, mpga, m4a, wav, or webm.
+            <see href="https://platform.openai.com/docs/api-reference/audio/create#audio/create-file" />
+            </summary>
+            <value>The file.</value>
+        </member>
+        <member name="P:Forge.OpenAI.Models.Audio.Transcription.TranscriptionRequest.Model">
+            <summary>
+            ID of the model to use. Only whisper-1 is currently available.
+            <see href="https://platform.openai.com/docs/api-reference/audio/create#audio/create-model" />
+            </summary>
+        </member>
+        <member name="P:Forge.OpenAI.Models.Audio.Transcription.TranscriptionRequest.Prompt">
+            <summary>
+            An optional text to guide the model's style or continue a previous audio segment. The prompt should match the audio language.
+            <see href="https://platform.openai.com/docs/api-reference/audio/create#audio/create-prompt" />
+            </summary>
+            <value>The prompts.</value>
+        </member>
+        <member name="P:Forge.OpenAI.Models.Audio.Transcription.TranscriptionRequest.ResponseFormat">
+            <summary>
+            The format of the transcript output, in one of these options: json, text, srt, verbose_json, or vtt.
+            <see href="https://platform.openai.com/docs/api-reference/audio/create#audio/create-response_format" />
+            </summary>
+        </member>
+        <member name="P:Forge.OpenAI.Models.Audio.Transcription.TranscriptionRequest.Temperature">
+            <summary>
+            The sampling temperature, between 0 and 1. Higher values like 0.8 will make the output more random, while lower values like 0.2 will make it more focused and deterministic. If set to 0, the model will use log probability to automatically increase the temperature until certain thresholds are hit.
+            <see href="https://platform.openai.com/docs/api-reference/audio/create#audio/create-temperature" />
+            </summary>
+            <value>The temperat
