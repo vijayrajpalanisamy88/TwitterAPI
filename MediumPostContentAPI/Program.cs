@@ -5,6 +5,7 @@ using Renci.SshNet;
 using RestSharp;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -14,6 +15,8 @@ using System.Net.Mail;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace MediumPostContentAPI
@@ -31,24 +34,37 @@ namespace MediumPostContentAPI
             List<string> seoTags = await GetTrendingSEOTagsAsync(mediumText[1]);
             string imgURL = await EnhanceMediumContentImage(mediumText[0]);
            // string imgURL = "";
-            #region reddit
-            //string clientId = "_CWgrR1G1ySCetTL1RpxhA";
-            //string clientSecret = "mgYllFZpkQp7z3XDqzOJasbEHBOhQg";
-            //string username = "cryptotalkies";
-            //string password = "Vijay_123$";
-            //string subreddit = "r/cryptocurrency";
-            //string postTitle = mediumText[0];
-            //string postContent = getText;
-            //string imageUrl = imgURL; // Add the URL of the image here
 
-            //// Get access token
-            //var accessToken = await GetAccessToken(clientId, clientSecret, username, password);
+            // Validate image URL and attempt regeneration if necessary
+            const int maxImageAttempts = 3;
+            bool validImage = false;
+            string validatedImageUrl = imgURL;
 
-            //// Post to subreddit with image
-            //await PostImageLinkToSubreddit(accessToken, subreddit, postTitle, postContent, imageUrl);
+            for (int attempt = 1; attempt <= maxImageAttempts; attempt++)
+            {
+                Console.WriteLine($"Image validation attempt {attempt} for URL: {validatedImageUrl}");
+                if (!string.IsNullOrWhiteSpace(validatedImageUrl) && await ValidateImageUrlAsync(validatedImageUrl))
+                {
+                    validImage = true;
+                    break;
+                }
 
-            #endregion
-            await SendPostRequestAsync(catcyTitle, getText, imgURL, seoTags);
+                Console.WriteLine("Image invalid or inaccessible. Attempting to regenerate image from AI service...");
+                validatedImageUrl = await RetryAsync(() => EnhanceMediumContentImage(mediumText[0]), maxAttempts: 2);
+
+                if (string.IsNullOrWhiteSpace(validatedImageUrl))
+                {
+                    Console.WriteLine("Regenerated image URL was empty. Will try next fallback.");
+                }
+            }
+
+            if (!validImage)
+            {
+                Console.WriteLine("All image generation attempts failed. Using configurable fallback image.");
+                validatedImageUrl = "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=1024&fit=crop";
+            }
+
+            await SendPostRequestAsync(catcyTitle, getText, validatedImageUrl, seoTags);
 
             #region Basic Info
             // Your Medium Integration Token
@@ -109,6 +125,8 @@ namespace MediumPostContentAPI
             else
             {
                 Console.WriteLine($"Error posting: {response.StatusCode} - {response.ReasonPhrase}");
+                string err = await response.Content.ReadAsStringAsync();
+                Console.WriteLine(err);
             }
         }
 
@@ -181,7 +199,7 @@ namespace MediumPostContentAPI
                 request.Headers.Add("Authorization", "Bearer 2579ffb241a6a3cb058aa403bfe77f9fc0c1287232f0a312ef13e95411022afb2");
                 request.Headers.Add("Cookie", "_cfuvid=VOIZAEyDvfAliGSV06NweC6_bIKyQNVLa7ZwaEOLXtI-1730629929092-0.0.1.1-604800000; sid=1:YalPjS331ucGJfaHqVWFpynv3KhbFOi3dKk4b5qTyKLu9461ksr9tYezfQWJB7CI; uid=lo_834e76591593");
 
-                // **FIX 1: Handle empty image URL**
+                // Ensure image URL is not overwritten and is valid
                 if (string.IsNullOrWhiteSpace(imgURL))
                 {
                     Console.WriteLine("⚠️ No image provided - using Bitcoin-themed fallback");
@@ -197,12 +215,16 @@ namespace MediumPostContentAPI
 
                 for (int i = 0; i < totalParas; i++)
                 {
-                    htmlBuilder.Append($"<p>{WebUtility.HtmlEncode(paragraphs[i])}</p>");
+                    // Encode paragraph text but do not double-encode HTML tags (we are generating simple paragraphs)
+                    string safePara = WebUtility.HtmlEncode(paragraphs[i]);
+                    htmlBuilder.Append($"<p>{safePara}</p>");
 
                     if (i == imageIndex - 1)
                     {
                         htmlBuilder.Append("<figure>");
-                        htmlBuilder.Append($"<img src=\"{imgURL}\" alt=\"{WebUtility.HtmlEncode(gettitle)}\" style=\"max-width:100%; height:auto; border-radius:8px;\">");
+                        string safeImageUrl = WebUtility.HtmlEncode(imgURL);
+                        string safeAlt = WebUtility.HtmlEncode(gettitle);
+                        htmlBuilder.Append($"<img src=\"{safeImageUrl}\" alt=\"{safeAlt}\" style=\"max-width:100%; height:auto; border-radius:8px;\">");
                         htmlBuilder.Append($"<figcaption>{WebUtility.HtmlEncode(gettitle)}</figcaption>");
                         htmlBuilder.Append("</figure>");
                     }
@@ -211,57 +233,59 @@ namespace MediumPostContentAPI
                 string htmlContent = htmlBuilder.ToString();
 
                 // Prepare tags (max 5)
-                var tags = seoTags.Take(5).Select(t => WebUtility.HtmlEncode(t.Trim())).ToArray();
+                var tags = (seoTags ?? new List<string>()).Select(t => WebUtility.HtmlEncode(t.Trim())).Where(t => !string.IsNullOrEmpty(t)).Take(5).ToArray();
 
-                // Create proper JSON payload
+                // Create proper slug for canonical URL
+                string slug = GenerateSlug(gettitle);
+
+                // Create proper JSON payload using an object so serialization is safe
                 var payload = new
                 {
                     title = gettitle,
                     contentFormat = "html",
                     content = htmlContent,
-                    canonicalUrl = $"https://medium.com/@cryptotalkies/{gettitle.ToLower().Replace(" ", "-").Replace("[^a-z0-9-]", "")}",
-                    tags = tags ,
+                    canonicalUrl = $"https://medium.com/@cryptotalkies/{slug}",
+                    tags = tags,
                     publishStatus = "public"
-                }
-            ;
+                };
 
-            var json = System.Text.Json.JsonSerializer.Serialize(payload, new JsonSerializerOptions { WriteIndented = true });
-            var content = new StringContent(json, Encoding.UTF8, "application/json");
+                var json = System.Text.Json.JsonSerializer.Serialize(payload, new JsonSerializerOptions { WriteIndented = true });
+                var content = new StringContent(json, Encoding.UTF8, "application/json");
 
-            request.Content = content;
+                request.Content = content;
 
-            try
-            {
-                Console.WriteLine("Posting to Medium API...");
-                Console.WriteLine($"Title: {gettitle}");
-                Console.WriteLine($"Image: {imgURL}"); // Now guaranteed to show image
-                Console.WriteLine($"Tags: [{string.Join(", ", tags)}]");
-
-                var response = await client.SendAsync(request);
-                string responseBody = await response.Content.ReadAsStringAsync();
-
-                if (response.IsSuccessStatusCode)
+                try
                 {
-                    Console.WriteLine("✅ Post created successfully!");
-                    Console.WriteLine("Response: " + responseBody);
+                    Console.WriteLine("Posting to Medium API...");
+                    Console.WriteLine($"Title: {gettitle}");
+                    Console.WriteLine($"Image: {imgURL}"); // Now guaranteed to show image
+                    Console.WriteLine($"Tags: [{string.Join(", ", tags)}]");
+
+                    // Retry medium request a few times on transient failures
+                    var response = await RetryAsync(async () => await client.SendAsync(request), maxAttempts: 3);
+                    string responseBody = await response.Content.ReadAsStringAsync();
+
+                    if (response.IsSuccessStatusCode)
+                    {
+                        Console.WriteLine("✅ Post created successfully!");
+                        Console.WriteLine("Response: " + responseBody);
+                    }
+                    else
+                    {
+                        Console.WriteLine($"❌ API Error {response.StatusCode}:");
+                        Console.WriteLine(responseBody);
+                    }
                 }
-                else
+                catch (HttpRequestException e)
                 {
-                    Console.WriteLine($"❌ API Error {response.StatusCode}:");
-                    Console.WriteLine(responseBody);
+                    Console.WriteLine($"❌ HTTP Request failed: {e.Message}");
                 }
-            }
-            catch (HttpRequestException e)
-            {
-                Console.WriteLine($"❌ HTTP Request failed: {e.Message}");
-            }
-            catch (Exception e)
-            {
-                Console.WriteLine($"❌ Unexpected error: {e.Message}");
+                catch (Exception e)
+                {
+                    Console.WriteLine($"❌ Unexpected error: {e.Message}");
+                }
             }
         }
-        }
-
 
 
         //static async Task SendPostRequestAsync(string gettitle, string articlecontent, string imgURL, List<string> seoTags)
@@ -306,10 +330,7 @@ namespace MediumPostContentAPI
         //        //string tagsJson = string.Join("\",\"", seoTags);
         //        //tagsJson = "\"" + tagsJson + "\"";
 
-        //        //var tagsJson = string.Join(",", seoTags.Take(5).Select(t => $"\"{t}\""));
-        //        //tagsJson = System.Text.Json.JsonSerializer.Serialize(tagsJson);
-        //        var tags = seoTags.Take(5).ToArray();
-        //        var tagsJson = string.Join(",\n", seoTags.Take(5).Select(t => $"  \"{t}\""));
+        //        //var tagsJson = string.Join(",\n", seoTags.Take(5).Select(t => $"  \"{t}\""));
 
         //        //        ""tags"": [
         //        //    ""Crypto"",
@@ -318,6 +339,9 @@ namespace MediumPostContentAPI
         //        //    ""Bitcoin"",
         //        //    ""Crypto News""
         //        //]
+
+        //        var tags = seoTags.Take(5).ToArray();
+        //        var tagsJson = string.Join(",\n", seoTags.Take(5).Select(t => $"  \"{t}\""));
 
         //        var content = new StringContent(
         //          $@"{{
@@ -548,13 +572,6 @@ namespace MediumPostContentAPI
                     }
 
                     // ── Parse response ───────────────────────────────────────────────────
-                    // gpt-image-1 response shape:
-                    // {
-                    //   "created": 1234567890,
-                    //   "data": [
-                    //     { "b64_json": "<base64 string>" }   ← THIS is the correct property
-                    //   ]
-                    // }
                     using (System.Text.Json.JsonDocument jsonDoc = System.Text.Json.JsonDocument.Parse(responseBody))
                     {
                         System.Text.Json.JsonElement root = jsonDoc.RootElement;
@@ -604,7 +621,15 @@ namespace MediumPostContentAPI
                         string unsplashUrl = $"https://source.unsplash.com/1024x1024/?{Uri.EscapeDataString(query)}";
 
                         Console.WriteLine($"✅ Returning public image URL: {unsplashUrl}");
-                        return unsplashUrl;
+
+                        // Validate the Unsplash URL quickly before returning (HEAD/GET)
+                        if (await ValidateImageUrlAsync(unsplashUrl))
+                        {
+                            return unsplashUrl;
+                        }
+
+                        Console.WriteLine("Unsplash URL validation failed — falling back to default image.");
+                        return "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=1024&fit=crop";
                     }
                 }
             }
@@ -684,7 +709,7 @@ namespace MediumPostContentAPI
 
                 if (!string.IsNullOrWhiteSpace(tagsString))
                 {
-                    foreach (var tag in tagsString.Split(',', (char)StringSplitOptions.RemoveEmptyEntries))
+                    foreach (var tag in tagsString.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
                     {
                         string cleanTag = tag.Trim().Replace("#", "");
                         if (!string.IsNullOrEmpty(cleanTag))
@@ -698,6 +723,142 @@ namespace MediumPostContentAPI
             }
             tags = tags.Distinct().Take(5).ToList();
             return tags;
+        }
+
+        // ---------------- Helper utilities -----------------
+        private static string GenerateSlug(string phrase)
+        {
+            if (string.IsNullOrWhiteSpace(phrase))
+                return "";
+
+            string str = phrase.ToLowerInvariant().Trim();
+
+            // normalize the string to decompose accents
+            str = str.Normalize(NormalizationForm.FormD);
+            var sb = new StringBuilder();
+            foreach (var ch in str)
+            {
+                var uc = CharUnicodeInfo.GetUnicodeCategory(ch);
+                if (uc != UnicodeCategory.NonSpacingMark)
+                    sb.Append(ch);
+            }
+
+            str = sb.ToString().Normalize(NormalizationForm.FormC);
+
+            // replace invalid characters with hyphens
+            str = Regex.Replace(str, "[^a-z0-9\\- ]", "");
+            str = Regex.Replace(str, "\\s+", "-");
+            str = Regex.Replace(str, "-+", "-");
+            str = str.Trim('-');
+
+            if (str.Length > 100)
+                str = str.Substring(0, 100).Trim('-');
+
+            return str;
+        }
+
+        private static async Task<bool> ValidateImageUrlAsync(string url)
+        {
+            if (string.IsNullOrWhiteSpace(url))
+                return false;
+
+            Uri uri;
+            if (!Uri.TryCreate(url, UriKind.Absolute, out uri))
+            {
+                Console.WriteLine("Invalid URL format: " + url);
+                return false;
+            }
+
+            if (!uri.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+            {
+                Console.WriteLine("Image URL is not HTTPS: " + url);
+                return false;
+            }
+
+            try
+            {
+                using (var req = new HttpRequestMessage(HttpMethod.Head, uri))
+                {
+                    HttpResponseMessage resp = null;
+                    try
+                    {
+                        resp = await httpClient.SendAsync(req);
+                    }
+                    catch
+                    {
+                        // Some servers may not support HEAD; try GET with headers only
+                        resp = await httpClient.SendAsync(new HttpRequestMessage(HttpMethod.Get, uri), HttpCompletionOption.ResponseHeadersRead);
+                    }
+
+                    if (resp == null)
+                        return false;
+
+                    if (resp.StatusCode != HttpStatusCode.OK)
+                    {
+                        Console.WriteLine($"Image URL returned non-OK status: {(int)resp.StatusCode} {resp.StatusCode}");
+                        return false;
+                    }
+
+                    var contentType = resp.Content.Headers.ContentType?.MediaType ?? string.Empty;
+                    if (!contentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+                    {
+                        Console.WriteLine("Invalid MIME type for image: " + contentType);
+                        return false;
+                    }
+
+                    var contentLength = resp.Content.Headers.ContentLength ?? -1;
+                    if (contentLength == 0)
+                    {
+                        Console.WriteLine("Image has zero content length.");
+                        return false;
+                    }
+
+                    // Optionally attempt to read a few bytes to ensure it's downloadable
+                    using (var streamResp = await httpClient.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead))
+                    {
+                        if (streamResp.StatusCode != HttpStatusCode.OK)
+                            return false;
+
+                        var stream = await streamResp.Content.ReadAsStreamAsync();
+                        byte[] buffer = new byte[8];
+                        int read = await stream.ReadAsync(buffer, 0, buffer.Length);
+                        if (read == 0)
+                        {
+                            Console.WriteLine("Failed to read content from image URL.");
+                            return false;
+                        }
+                    }
+
+                    return true;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Exception during image validation: " + ex.Message);
+                return false;
+            }
+        }
+
+        private static async Task<T> RetryAsync<T>(Func<Task<T>> operation, int maxAttempts = 3, int delayMs = 1000)
+        {
+            int attempts = 0;
+            Exception lastEx = null;
+            while (attempts < maxAttempts)
+            {
+                attempts++;
+                try
+                {
+                    return await operation();
+                }
+                catch (Exception ex)
+                {
+                    lastEx = ex;
+                    Console.WriteLine($"Attempt {attempts} failed: {ex.Message}");
+                    if (attempts >= maxAttempts) break;
+                    await Task.Delay(delayMs * attempts);
+                }
+            }
+            throw lastEx ?? new Exception("Operation failed after retries");
         }
     }
 }
