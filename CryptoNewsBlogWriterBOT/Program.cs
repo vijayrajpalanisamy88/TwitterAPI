@@ -243,14 +243,21 @@ namespace CryptoNewsBlogWriterBOT
                 try
                 {
                     var apiKey = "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";
-                    var apiUrl = "https://api.openai.com/v1/completions";
+                    var apiUrl = "https://api.openai.com/v1/chat/completions";
 
                     var requestData = new
                     {
-                        prompt = "Generate sub paragraph content with sub headings with bold text and break lines for blog page with <br> break tags  and  add html break tags <br> between each sub paragraphs mention crypto tickers and trending hashtags add \n to for every sub paragraphs \n  " + tweetContent,
+                        model = "gpt-4o-mini",
+                        messages = new[]
+                        {
+                            new
+                            {
+                                role = "user",
+                                content = "Generate sub paragraph content with sub headings with bold text and break lines for blog page with <br> break tags  and  add html break tags <br> between each sub paragraphs mention crypto tickers and trending hashtags add \n to for every sub paragraphs \n  " + tweetContent
+                            }
+                        },
                         temperature = 0.7,
-                        max_tokens = 700,
-                        model = "gpt-3.5-turbo-instruct"
+                        max_tokens = 700
                     };
 
                     httpClient.DefaultRequestHeaders.Add("Authorization", "Bearer " + apiKey);
@@ -261,12 +268,11 @@ namespace CryptoNewsBlogWriterBOT
                     response.EnsureSuccessStatusCode();
 
                     var jsonResponse = await response.Content.ReadAsStringAsync();
-                    dynamic responseData = JsonSerializer.Deserialize<dynamic>(jsonResponse);
 
                     JsonDocument jsonDocument = JsonDocument.Parse(jsonResponse);
                     JsonElement root = jsonDocument.RootElement;
 
-                    string generatedText = root.GetProperty("choices")[0].GetProperty("text").ToString();
+                    string generatedText = root.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString();
                     //  generatedText = generatedText.Replace("\"", "");
                     //generatedText = generatedText.Replace("\n", "");
                     // Extract and return the generated text from the response
@@ -292,14 +298,21 @@ namespace CryptoNewsBlogWriterBOT
                 try
                 {
                     var apiKey = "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";
-                    var apiUrl = "https://api.openai.com/v1/completions";
+                    var apiUrl = "https://api.openai.com/v1/chat/completions";
 
                     var requestData = new
                     {
-                        prompt = "Generate exactly 8 trending labels (comma-separated, without numbers or extra text) for SEO optimization, Google ranking, and indexing. The labels should be based on worldwide crypto news trends, avoiding duplicates. Ensure the total length does not exceed 190 characters. Only return the labels in a comma-separated format:\n\n" + tweetContent,
+                        model = "gpt-4o-mini",
+                        messages = new[]
+                        {
+                            new
+                            {
+                                role = "user",
+                                content = "Generate exactly 8 trending labels (comma-separated, without numbers or extra text) for SEO optimization, Google ranking, and indexing. The labels should be based on worldwide crypto news trends, avoiding duplicates. Ensure the total length does not exceed 190 characters. Only return the labels in a comma-separated format:\n\n" + tweetContent
+                            }
+                        },
                         temperature = 0.7,
-                        max_tokens = 400, // Adjust based on response length
-                        model = "gpt-3.5-turbo-instruct"
+                        max_tokens = 400
                     };
 
                     httpClient.DefaultRequestHeaders.Add("Authorization", "Bearer " + apiKey);
@@ -310,25 +323,19 @@ namespace CryptoNewsBlogWriterBOT
                     response.EnsureSuccessStatusCode();
 
                     var jsonResponse = await response.Content.ReadAsStringAsync();
-                    dynamic responseData = JsonSerializer.Deserialize<dynamic>(jsonResponse);
 
                     JsonDocument jsonDocument = JsonDocument.Parse(jsonResponse);
                     JsonElement root = jsonDocument.RootElement;
-                    // Retrieve the JSON property "choices" as an array
                     JsonElement choicesArray = root.GetProperty("choices");
 
-                    // Initialize a list of strings to store the text values
                     List<string> textList = new List<string>();
 
                     if (choicesArray.GetArrayLength() > 0)
                     {
-                        // Retrieve the text property of the first element in the "choices" array
-                        JsonElement textElement = choicesArray[0].GetProperty("text");
+                        JsonElement textElement = choicesArray[0].GetProperty("message").GetProperty("content");
 
-                        // Check if the text property exists and is a string
                         if (textElement.ValueKind == JsonValueKind.String)
                         {
-                            // Add the text value to the list
                             textList.Add(textElement.GetString());
                         }
                     }
