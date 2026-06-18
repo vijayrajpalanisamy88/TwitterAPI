@@ -2,21 +2,20 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using FirebaseHelper;
 using Google.Apis.Auth.OAuth2;
-using Google.Apis.Blogger.v3.Data;
 using Google.Apis.Blogger.v3;
+using Google.Apis.Blogger.v3.Data;
 using Google.Apis.Services;
-using Newtonsoft.Json;
 using LiteDB;
-using System.Net.Http;
-using System.Threading.Tasks;
-using static System.Net.Mime.MediaTypeNames;
+using Newtonsoft.Json;
 using JsonSerializer = System.Text.Json.JsonSerializer;
-using System.Text.Json;
-using System.Collections;
-using System.Linq;
 
 namespace CryptoNewsBlogWriterBOT
 {
@@ -80,7 +79,7 @@ namespace CryptoNewsBlogWriterBOT
                 getBlogContentReform = top;
             }
 
-            //string imguRl = await EnhanceMediumContentImage(getCryptoNews[1]);
+            string imgUrl = await GenerateAndUploadBloggerImageAsync(getCryptoNews[0], credential, getCryptoNews[4]);
 
             #region Old Method of Post
             // Create the new post content
@@ -157,13 +156,13 @@ namespace CryptoNewsBlogWriterBOT
                         ""name"": ""Crypto Talkies Author""
                     }},
                     ""datePublished"": ""{getCryptoNews[3]}"",
-                    ""image"":  ""{getCryptoNews[4]}""
-                       
+                    ""image"":  ""{imgUrl}""
+
                 }}
                 </script>
                 <p>{getBlogContent}</p><br>
                 <p> Sentiment Result: {getCryptoNews[5]}</p>
-                <img src=""{getCryptoNews[4]}"" alt=""Crypto News""  width=""600"" height=""400"" />",
+                <img src=""{imgUrl}"" alt=""Crypto News""  width=""600"" height=""400"" />",
                 Labels = getBlogContentReform
             };
 
@@ -196,6 +195,146 @@ namespace CryptoNewsBlogWriterBOT
                 System.Threading.CancellationToken.None,
                 new Google.Apis.Util.Store.FileDataStore("Blogger.PostExample.Auth.Store")
             ).Result;
+        }
+
+        /// <summary>
+        /// Generates a professional image using OpenAI gpt-image-1, saves it locally as a temp file,
+        /// then uploads it to Medium's image CDN to obtain a permanent publicly accessible URL.
+        /// Falls back to the provided fallbackUrl if any step fails.
+        /// </summary>
+        static async Task<string> GenerateAndUploadBloggerImageAsync(string prompt, UserCredential credential, string fallbackUrl)
+        {
+            const string openAiKey = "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";
+            const string mediumToken = "2579ffb241a6a3cb058aa403bfe77f9fc0c1287232f0a312ef13e95411022afb2";
+            const string imageGenUrl = "https://api.openai.com/v1/images/generations";
+            const string mediumImageUrl = "https://api.medium.com/v1/images";
+
+            string tempFile = null;
+            try
+            {
+                // Step 1: Generate image with gpt-image-1 (returns base64)
+                byte[] imageBytes;
+                using (var genClient = new HttpClient())
+                {
+                    genClient.Timeout = TimeSpan.FromSeconds(120);
+                    genClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", openAiKey);
+
+                    var requestObject = new
+                    {
+                        model = "gpt-image-1",
+                        size = "1024x1024",
+                        quality = "medium",
+                        n = 1,
+                        prompt = $"Create a high-quality professional image related to cryptocurrency and finance. " +
+                                 $"Clean, modern, suitable for a blog article. No text or watermarks. Topic: {prompt}"
+                    };
+
+                    Console.WriteLine("🔄 Generating AI image with gpt-image-1...");
+                    var genContent = new StringContent(JsonSerializer.Serialize(requestObject), Encoding.UTF8, "application/json");
+                    HttpResponseMessage genResponse = await genClient.PostAsync(imageGenUrl, genContent);
+                    string genBody = await genResponse.Content.ReadAsStringAsync();
+                    Console.WriteLine($"🔄 OpenAI Response: {genResponse.StatusCode}");
+
+                    if (!genResponse.IsSuccessStatusCode)
+                    {
+                        Console.WriteLine($"❌ OpenAI Error: {genBody}");
+                        return fallbackUrl;
+                    }
+
+                    using (var jsonDoc = JsonDocument.Parse(genBody))
+                    {
+                        var root = jsonDoc.RootElement;
+                        if (!root.TryGetProperty("data", out var dataArray) ||
+                            dataArray.ValueKind != JsonValueKind.Array ||
+                            dataArray.GetArrayLength() == 0 ||
+                            !dataArray[0].TryGetProperty("b64_json", out var b64El))
+                        {
+                            Console.WriteLine("❌ Unexpected OpenAI response format");
+                            return fallbackUrl;
+                        }
+
+                        string b64 = b64El.GetString();
+                        if (string.IsNullOrWhiteSpace(b64))
+                            return fallbackUrl;
+
+                        imageBytes = Convert.FromBase64String(b64);
+                    }
+                }
+
+                Console.WriteLine($"✅ Image generated ({imageBytes.Length / 1024} KB). Saving locally...");
+
+                // Step 2: Save to local temp file
+                tempFile = Path.Combine(Path.GetTempPath(), $"blogger_img_{Guid.NewGuid():N}.png");
+                File.WriteAllBytes(tempFile, imageBytes);
+
+                // Step 3: Upload to Medium image CDN — permanent publicly accessible URL,
+                // no additional API setup required beyond the existing Medium token.
+                Console.WriteLine("🔄 Uploading to Medium image CDN...");
+
+                using (var uploadClient = new HttpClient())
+                {
+                    uploadClient.Timeout = TimeSpan.FromSeconds(60);
+
+                    // Medium's parser requires an unquoted boundary — build the multipart body manually
+                    string boundary = $"FormBoundary{Guid.NewGuid():N}";
+                    byte[] header = Encoding.UTF8.GetBytes(
+                        $"--{boundary}\r\n" +
+                        "Content-Disposition: form-data; name=\"image\"; filename=\"article_image.png\"\r\n" +
+                        "Content-Type: image/png\r\n\r\n");
+                    byte[] footer = Encoding.ASCII.GetBytes($"\r\n--{boundary}--\r\n");
+
+                    byte[] uploadBody;
+                    using (var ms = new MemoryStream(header.Length + imageBytes.Length + footer.Length))
+                    {
+                        ms.Write(header, 0, header.Length);
+                        ms.Write(imageBytes, 0, imageBytes.Length);
+                        ms.Write(footer, 0, footer.Length);
+                        uploadBody = ms.ToArray();
+                    }
+
+                    var uploadReq = new HttpRequestMessage(HttpMethod.Post, mediumImageUrl);
+                    uploadReq.Headers.Add("Authorization", $"Bearer {mediumToken}");
+                    uploadReq.Headers.Add("Accept", "application/json");
+                    uploadReq.Content = new ByteArrayContent(uploadBody);
+                    uploadReq.Content.Headers.TryAddWithoutValidation("Content-Type",
+                        $"multipart/form-data; boundary={boundary}");
+
+                    HttpResponseMessage uploadResponse = await uploadClient.SendAsync(uploadReq);
+                    string uploadJson = await uploadResponse.Content.ReadAsStringAsync();
+                    Console.WriteLine($"🔄 Medium CDN Upload: {uploadResponse.StatusCode}");
+
+                    if (uploadResponse.IsSuccessStatusCode)
+                    {
+                        using (var upDoc = JsonDocument.Parse(uploadJson))
+                        {
+                            if (upDoc.RootElement.TryGetProperty("data", out var data) &&
+                                data.TryGetProperty("url", out var urlEl))
+                            {
+                                string cdnUrl = urlEl.GetString();
+                                if (!string.IsNullOrWhiteSpace(cdnUrl))
+                                {
+                                    Console.WriteLine($"✅ Image CDN URL: {cdnUrl}");
+                                    return cdnUrl;
+                                }
+                            }
+                        }
+                    }
+
+                    Console.WriteLine($"❌ Medium CDN upload failed: {uploadJson}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"❌ Image generation/upload error: {ex.GetType().Name} — {ex.Message}");
+            }
+            finally
+            {
+                if (tempFile != null && File.Exists(tempFile))
+                    try { File.Delete(tempFile); } catch { }
+            }
+
+            Console.WriteLine($"⚠️ Using fallback image: {fallbackUrl}");
+            return fallbackUrl;
         }
 
         private static List<string> GetNewsTweetfromFirebaseAsync()
@@ -411,110 +550,6 @@ namespace CryptoNewsBlogWriterBOT
             }
         }
 
-        //static async Task<string> EnhanceMediumContentImage(string ImageGen)
-        //{
-        //    string imageURL = string.Empty;
-        //    using (var httpClient = new HttpClient())
-        //    {
-        //        try
-        //        {
-        //            var apiKey = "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";
-        //            // OpenAI API endpoint
-        //            string apiUrl = "https://api.openai.com/v1/images/generations";
-
-        //            // Request payload
-        //            string requestBody = @"{
-        //    ""model"": ""dall-e-3"",
-        //    ""quality"":""standard"",
-        //    ""prompt"": "" Generate image without any text or words inside the image about this content" + ImageGen + @""",
-        //    ""n"": 1,
-        //    ""size"": ""1024x1024""
-        //}";
-
-        //            using (HttpClient httpClien = new HttpClient())
-        //            {
-        //                // Set OpenAI API Key in request headers
-        //                httpClient.DefaultRequestHeaders.Add("Authorization", $"Bearer {apiKey}");
-
-        //                // Create StringContent for the request body
-        //                StringContent content = new StringContent(requestBody, System.Text.Encoding.UTF8, "application/json");
-
-        //                // Send POST request to OpenAI API
-        //                HttpResponseMessage response = await httpClient.PostAsync(apiUrl, content);
-
-        //                // Handle response
-        //                if (response.IsSuccessStatusCode)
-        //                {
-        //                    // Read response content as string
-        //                    string responseBody = await response.Content.ReadAsStringAsync();
-        //                    // Parse the JSON response to get the generated image URL
-
-        //                    // Parse the JSON string into a JsonDocument
-
-        //                    using (JsonDocument jsonDoc = JsonDocument.Parse(responseBody))
-        //                    {
-        //                        // Get the root element of the JSON
-        //                        JsonElement root = jsonDoc.RootElement;
-
-        //                        // Navigate to the "data" array
-        //                        if (root.TryGetProperty("data", out JsonElement dataElement) && dataElement.ValueKind == JsonValueKind.Array)
-        //                        {
-        //                            // Assuming there's only one object in the array
-        //                            JsonElement firstObject = dataElement[0];
-
-        //                            // Get the "url" property
-        //                            if (firstObject.TryGetProperty("url", out JsonElement urlElement) && urlElement.ValueKind == JsonValueKind.String)
-        //                            {
-        //                                string url = urlElement.GetString();
-        //                                imageURL = url;
-        //                                Console.WriteLine("URL: " + url);
-        //                            }
-        //                            else
-        //                            {
-        //                                Console.WriteLine("URL property not found or not a string.");
-        //                            }
-        //                        }
-        //                        else
-        //                        {
-        //                            Console.WriteLine("Data array not found or is not an array.");
-        //                        }
-        //                    }
-
-
-        //                    //var json = JsonSerializer.Deserialize<Dictionary<string, string>>(responseBody);
-        //                    //if (json.ContainsKey("image_url"))
-        //                    //{
-        //                    //    imageURL = json["image_url"];
-        //                    //}
-        //                    //else
-        //                    //{
-        //                    //    Console.WriteLine("Failed to retrieve image URL from response.");
-        //                    //}
-
-        //                    //Console.WriteLine(responseBody); // You can parse this JSON response as needed
-        //                }
-        //                else
-        //                {
-        //                    Console.WriteLine($"Error: {response.StatusCode} - {response.ReasonPhrase}");
-        //                }
-        //            }
-
-
-        //            // Extract and return the generated text from the response
-        //            return imageURL;
-        //        }
-        //        catch (HttpRequestException ex)
-        //        {
-        //            Console.WriteLine($"HTTP Request Exception: {ex.Message}");
-        //            throw;
-        //        }
-        //        catch (Exception ex)
-        //        {
-        //            Console.WriteLine($"Error: {ex.Message}");
-        //            throw;
-        //        }
-        //    }
-        //}
 
     }
 }

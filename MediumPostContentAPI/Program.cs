@@ -66,6 +66,10 @@ namespace MediumPostContentAPI
 
             await SendPostRequestAsync(catcyTitle, getText, validatedImageUrl, seoTags);
 
+            // ------------------ Save to Firestore (cryptotalkies.net/blog) -----------------
+            string firestoreHtml = ConvertMarkdownToHtml(getText, validatedImageUrl);
+            await WriteToFirestoreAsync(catcyTitle, firestoreHtml, validatedImageUrl, seoTags);
+
             #region Basic Info
             // Your Medium Integration Token
             // string token = "203e0119e46fee3749c1eba935c048e8c43a8f0d78b9c156f0643854a79cf6b6b";
@@ -405,113 +409,159 @@ Console.WriteLine($"❌ Unexpected error: {e.Message}");
 
 
         /// <summary>
-        /// Generates a professional image using OpenAI DALL-E and returns a publicly accessible URL
+        /// Generates a professional image using OpenAI gpt-image-1, saves it locally as a temp file,
+        /// then uploads it to Medium's own image API to obtain a permanent Medium CDN URL.
         /// </summary>
         public static async Task<string> EnhanceMediumContentImage(string imageGen)
         {
-            // Input validation
-     if (string.IsNullOrWhiteSpace(imageGen))
-     {
-        Console.WriteLine("⚠️ Prompt is empty. Returning fallback image.");
-        return "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=1024&fit=crop";
+            if (string.IsNullOrWhiteSpace(imageGen))
+            {
+                Console.WriteLine("⚠️ Prompt is empty. Returning fallback image.");
+                return GetFallbackImageUrl(imageGen);
             }
 
-            const string apiKey = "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";
-  const string apiUrl = "https://api.openai.com/v1/images/generations";
+            const string openAiKey = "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";
+            const string mediumToken = "2579ffb241a6a3cb058aa403bfe77f9fc0c1287232f0a312ef13e95411022afb2";
+            const string imageGenUrl = "https://api.openai.com/v1/images/generations";
+            const string mediumImageUrl = "https://api.medium.com/v1/images";
 
-      try
-    {
-      using (var httpClient = new HttpClient())
-     {
-   httpClient.Timeout = TimeSpan.FromSeconds(120);
-         httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+            string tempFile = null;
+            try
+            {
+                // Step 1: Generate image with gpt-image-1
+                byte[] imageBytes;
+                using (var genClient = new HttpClient())
+                {
+                    genClient.Timeout = TimeSpan.FromSeconds(120);
+                    genClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", openAiKey);
 
-  // Use correct DALL-E model
-     var requestObject = new
-        {
-      model = "dall-e-3", // Fixed: use correct model name
-        quality = "standard", // Changed from "high" to "standard" for better compatibility
-       size = "1024x1024",
-    n = 1,
-              response_format = "url", // Request URL instead of base64
-       prompt = $"Create a high-quality professional image related to cryptocurrency and finance for the following topic. " +
-     $"The image should be clean, modern, and suitable for a Medium article. No text or watermarks. Topic: {imageGen}"
- };
+                    var requestObject = new
+                    {
+                        model = "gpt-image-1",
+                        size = "1024x1024",
+                        quality = "medium",
+                        n = 1,
+                        prompt = $"Create a high-quality professional image related to cryptocurrency and finance for the following topic. " +
+                                 $"The image should be clean, modern, and suitable for a Medium article. No text or watermarks. Topic: {imageGen}"
+                    };
 
-           string requestBody = System.Text.Json.JsonSerializer.Serialize(requestObject);
-       Console.WriteLine("🔄 Sending request to OpenAI DALL-E 3...");
+                    Console.WriteLine("🔄 Sending request to OpenAI gpt-image-1...");
+                    var genContent = new StringContent(System.Text.Json.JsonSerializer.Serialize(requestObject), Encoding.UTF8, "application/json");
+                    HttpResponseMessage genResponse = await genClient.PostAsync(imageGenUrl, genContent);
+                    string genBody = await genResponse.Content.ReadAsStringAsync();
+                    Console.WriteLine($"🔄 OpenAI Response: {genResponse.StatusCode}");
 
-        var content = new StringContent(requestBody, Encoding.UTF8, "application/json");
-         HttpResponseMessage response = await httpClient.PostAsync(apiUrl, content);
-          string responseBody = await response.Content.ReadAsStringAsync();
+                    if (!genResponse.IsSuccessStatusCode)
+                    {
+                        Console.WriteLine($"❌ OpenAI Error: {genBody}");
+                        return GetFallbackImageUrl(imageGen);
+                    }
 
-      Console.WriteLine($"🔄 Response Status: {response.StatusCode}");
+                    using (var jsonDoc = System.Text.Json.JsonDocument.Parse(genBody))
+                    {
+                        var root = jsonDoc.RootElement;
+                        if (!root.TryGetProperty("data", out var dataArray) ||
+                            dataArray.ValueKind != System.Text.Json.JsonValueKind.Array ||
+                            dataArray.GetArrayLength() == 0 ||
+                            !dataArray[0].TryGetProperty("b64_json", out var b64El))
+                        {
+                            Console.WriteLine("❌ Unexpected OpenAI response format");
+                            return GetFallbackImageUrl(imageGen);
+                        }
 
-    if (!response.IsSuccessStatusCode)
-     {
-      Console.WriteLine($"❌ OpenAI API Error {(int)response.StatusCode} {response.ReasonPhrase}");
-          Console.WriteLine($"   Body: {responseBody}");
-      // Fall back to curated Unsplash image
-       return GetFallbackImageUrl(imageGen);
-         }
+                        string b64 = b64El.GetString();
+                        if (string.IsNullOrWhiteSpace(b64))
+                        {
+                            Console.WriteLine("❌ b64_json was empty");
+                            return GetFallbackImageUrl(imageGen);
+                        }
 
-   // Parse response for URL
-              using (System.Text.Json.JsonDocument jsonDoc = System.Text.Json.JsonDocument.Parse(responseBody))
-        {
-              System.Text.Json.JsonElement root = jsonDoc.RootElement;
+                        imageBytes = Convert.FromBase64String(b64);
+                    }
+                }
 
-if (!root.TryGetProperty("data", out System.Text.Json.JsonElement dataArray) ||
-     dataArray.ValueKind != System.Text.Json.JsonValueKind.Array ||
-dataArray.GetArrayLength() == 0)
-     {
-      Console.WriteLine("❌ Unexpected response format from OpenAI");
-            return GetFallbackImageUrl(imageGen);
-   }
+                Console.WriteLine($"✅ Image generated ({imageBytes.Length / 1024} KB). Saving locally...");
 
-   System.Text.Json.JsonElement firstImage = dataArray[0];
+                // Step 2: Save to local temp file
+                tempFile = Path.Combine(Path.GetTempPath(), $"medium_img_{Guid.NewGuid():N}.png");
+                File.WriteAllBytes(tempFile, imageBytes);
+                Console.WriteLine($"✅ Saved to: {tempFile}");
 
- if (firstImage.TryGetProperty("url", out System.Text.Json.JsonElement urlElement))
-{
-       string imageUrl = urlElement.GetString();
- if (!string.IsNullOrWhiteSpace(imageUrl))
-     {
-         Console.WriteLine($"✅ Generated image URL: {imageUrl}");
-                     // Validate the generated URL
-            if (await ValidateImageUrlAsync(imageUrl))
-     {
-     return imageUrl;
-     }
-   }
-                 }
+                // Step 3: Upload to Medium image API to get a permanent Medium CDN URL
+                Console.WriteLine("🔄 Uploading to Medium image API...");
+                using (var uploadClient = new HttpClient())
+                {
+                    uploadClient.Timeout = TimeSpan.FromSeconds(60);
 
-     Console.WriteLine("❌ Failed to extract image URL from response");
-   return GetFallbackImageUrl(imageGen);
-     }
-  }
-     }
-            catch (HttpRequestException httpEx)
- {
-    Console.WriteLine($"❌ HTTP Request Error: {httpEx.Message}");
-    if (httpEx.InnerException != null)
-           Console.WriteLine($"   Inner: {httpEx.InnerException.Message}");
-          }
-            catch (System.Text.Json.JsonException jsonEx)
-    {
-       Console.WriteLine($"❌ JSON Parsing Error: {jsonEx.Message}");
-   }
+                    // Manually build the exact multipart bytes to avoid .NET adding quoted boundary
+                    // (Medium's parser does not handle quoted boundaries correctly)
+                    string boundary = $"FormBoundary{Guid.NewGuid():N}";
+                    byte[] CRLF = Encoding.ASCII.GetBytes("\r\n");
+                    byte[] header = Encoding.UTF8.GetBytes(
+                        $"--{boundary}\r\n" +
+                        $"Content-Disposition: form-data; name=\"image\"; filename=\"article_image.png\"\r\n" +
+                        $"Content-Type: image/png\r\n" +
+                        $"\r\n");
+                    byte[] footer = Encoding.ASCII.GetBytes($"\r\n--{boundary}--\r\n");
+
+                    using (var ms = new MemoryStream(header.Length + imageBytes.Length + footer.Length))
+                    {
+                        ms.Write(header, 0, header.Length);
+                        ms.Write(imageBytes, 0, imageBytes.Length);
+                        ms.Write(footer, 0, footer.Length);
+                        byte[] body = ms.ToArray();
+
+                        var uploadRequest = new HttpRequestMessage(HttpMethod.Post, mediumImageUrl);
+                        uploadRequest.Headers.Add("Authorization", $"Bearer {mediumToken}");
+                        uploadRequest.Headers.Add("Accept", "application/json");
+                        uploadRequest.Content = new ByteArrayContent(body);
+                        uploadRequest.Content.Headers.TryAddWithoutValidation("Content-Type", $"multipart/form-data; boundary={boundary}");
+
+                        HttpResponseMessage uploadResponse = await uploadClient.SendAsync(uploadRequest);
+                        string uploadBody = await uploadResponse.Content.ReadAsStringAsync();
+                        Console.WriteLine($"🔄 Medium Image Upload: {uploadResponse.StatusCode} -> {uploadBody}");
+
+                        if (uploadResponse.IsSuccessStatusCode)
+                        {
+                            using (var upDoc = System.Text.Json.JsonDocument.Parse(uploadBody))
+                            {
+                                if (upDoc.RootElement.TryGetProperty("data", out var data) &&
+                                    data.TryGetProperty("url", out var urlEl))
+                                {
+                                    string mediumCdnUrl = urlEl.GetString();
+                                    if (!string.IsNullOrWhiteSpace(mediumCdnUrl))
+                                    {
+                                        Console.WriteLine($"✅ Medium CDN image URL: {mediumCdnUrl}");
+                                        return mediumCdnUrl;
+                                    }
+                                }
+                            }
+                        }
+
+                        Console.WriteLine("❌ Medium image upload failed. Using fallback.");
+                    } // end using MemoryStream
+                } // end using uploadClient
+            }
             catch (TaskCanceledException)
-     {
-         Console.WriteLine("❌ Request timed out after 120 seconds.");
-       }
+            {
+                Console.WriteLine("❌ Request timed out.");
+            }
             catch (Exception ex)
-    {
-              Console.WriteLine($"❌ Unexpected Error: {ex.GetType().Name} — {ex.Message}");
-if (ex.InnerException != null)
-  Console.WriteLine($"   Inner: {ex.InnerException.Message}");
- }
+            {
+                Console.WriteLine($"❌ Error: {ex.GetType().Name} — {ex.Message}");
+                if (ex.InnerException != null)
+                    Console.WriteLine($"   Inner: {ex.InnerException.Message}");
+            }
+            finally
+            {
+                // Clean up temp file
+                if (tempFile != null && File.Exists(tempFile))
+                {
+                    try { File.Delete(tempFile); } catch { }
+                }
+            }
 
-        Console.WriteLine("⚠️ Image generation failed. Using fallback image.");
-   return GetFallbackImageUrl(imageGen);
+            return GetFallbackImageUrl(imageGen);
         }
 
    /// <summary>
@@ -786,6 +836,117 @@ if (!contentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
                 }
 }
             throw lastEx ?? new Exception("Operation failed after retries");
+        }
+
+        // ---------------- Markdown → HTML converter for Firestore storage ----------------
+        private static string ConvertMarkdownToHtml(string markdown, string imageUrl)
+        {
+            var html = new StringBuilder();
+
+            // Hero image at the top
+            html.Append($"<img src=\"{WebUtility.HtmlEncode(imageUrl)}\" style=\"width:100%;border-radius:12px;margin-bottom:24px;\" />");
+
+            if (string.IsNullOrWhiteSpace(markdown))
+                return html.ToString();
+
+            var lines = markdown.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
+            bool inList = false;
+
+            foreach (var line in lines)
+            {
+                string l = line.TrimEnd();
+
+                // Close open list when non-list line encountered
+                if (inList && !l.StartsWith("- ") && !l.StartsWith("* "))
+                {
+                    html.Append("</ul>");
+                    inList = false;
+                }
+
+                if (string.IsNullOrWhiteSpace(l))
+                    continue;
+
+                if (l.StartsWith("### "))
+                    html.Append($"<h3 style=\"font-size:18px;font-weight:600;margin-top:20px;margin-bottom:8px;\">{InlineMarkdown(l.Substring(4))}</h3>");
+                else if (l.StartsWith("## "))
+                    html.Append($"<h2 style=\"font-size:22px;font-weight:700;margin-top:28px;margin-bottom:10px;\">{InlineMarkdown(l.Substring(3))}</h2>");
+                else if (l.StartsWith("# "))
+                    html.Append($"<h2 style=\"font-size:22px;font-weight:700;margin-top:28px;margin-bottom:10px;\">{InlineMarkdown(l.Substring(2))}</h2>");
+                else if (l.StartsWith("- ") || l.StartsWith("* "))
+                {
+                    if (!inList) { html.Append("<ul style=\"padding-left:24px;margin:12px 0;\">"); inList = true; }
+                    html.Append($"<li style=\"margin-bottom:6px;\">{InlineMarkdown(l.Substring(2))}</li>");
+                }
+                else if (l.StartsWith("---") || l.StartsWith("==="))
+                    html.Append("<hr style=\"margin:24px 0;border-color:#e5e7eb;\" />");
+                else
+                    html.Append($"<p style=\"font-size:17px;line-height:1.8;margin-bottom:12px;\">{InlineMarkdown(l)}</p>");
+            }
+
+            if (inList) html.Append("</ul>");
+
+            return html.ToString();
+        }
+
+        private static string InlineMarkdown(string text)
+        {
+            // HTML-encode special chars first so raw text is safe
+            text = WebUtility.HtmlEncode(text);
+            // Bold: **text**
+            text = Regex.Replace(text, @"\*\*(.*?)\*\*", "<strong>$1</strong>");
+            // Italic: *text* (single asterisk, not preceded/followed by another)
+            text = Regex.Replace(text, @"\*([^*\n]+?)\*", "<em>$1</em>");
+            return text;
+        }
+
+        // ---------------- Firestore Write (cryptotalkies-b49a9 / BlogPosts) ----------------
+        private static async Task WriteToFirestoreAsync(string title, string content, string imageUrl, List<string> tags)
+        {
+            const string projectId = "cryptotalkies-b49a9";
+            const string apiKey = "AIzaSyA8xmCExGKaPACkJA2jUaNfvNQiZ3T1r5Q";
+
+            try
+            {
+                // URL-safe slug from title
+                string slug = Regex.Replace(title.ToLower(), @"[^a-z0-9\s]", "").Trim();
+                slug = Regex.Replace(slug, @"\s+", "-");
+                if (slug.Length > 80) slug = slug.Substring(0, 80).TrimEnd('-');
+
+                // Plain-text excerpt (strip HTML, first 200 chars)
+                string plainText = Regex.Replace(content, "<[^>]+>", " ");
+                plainText = Regex.Replace(plainText, @"\s+", " ").Trim();
+                string excerpt = plainText.Length > 200 ? plainText.Substring(0, 200).TrimEnd() + "..." : plainText;
+
+                // Build Firestore REST document — JsonSerializer handles all escaping
+                string tagsJson = "[" + string.Join(",", tags.Select(t => $"{{\"stringValue\":{System.Text.Json.JsonSerializer.Serialize(t)}}}")) + "]";
+                string docJson = "{\"fields\":{"
+                    + $"\"title\":{{\"stringValue\":{System.Text.Json.JsonSerializer.Serialize(title)}}},"
+                    + $"\"content\":{{\"stringValue\":{System.Text.Json.JsonSerializer.Serialize(content)}}},"
+                    + $"\"imageUrl\":{{\"stringValue\":{System.Text.Json.JsonSerializer.Serialize(imageUrl)}}},"
+                    + $"\"tags\":{{\"arrayValue\":{{\"values\":{tagsJson}}}}},"
+                    + $"\"slug\":{{\"stringValue\":{System.Text.Json.JsonSerializer.Serialize(slug)}}},"
+                    + $"\"publishedAt\":{{\"timestampValue\":\"{DateTime.UtcNow:yyyy-MM-ddTHH:mm:ssZ}\"}},"
+                    + $"\"excerpt\":{{\"stringValue\":{System.Text.Json.JsonSerializer.Serialize(excerpt)}}}"
+                    + "}}";
+
+                string url = $"https://firestore.googleapis.com/v1/projects/{projectId}/databases/(default)/documents/BlogPosts?key={apiKey}";
+
+                using (var client = new HttpClient())
+                {
+                    var req = new StringContent(docJson, Encoding.UTF8, "application/json");
+                    var response = await client.PostAsync(url, req);
+                    string body = await response.Content.ReadAsStringAsync();
+
+                    if (response.IsSuccessStatusCode)
+                        Console.WriteLine("✅ Firestore post saved. Slug: " + slug);
+                    else
+                        Console.WriteLine($"❌ Firestore error {(int)response.StatusCode}: " + body);
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Firestore Write Error: " + ex.Message);
+            }
         }
     }
 }

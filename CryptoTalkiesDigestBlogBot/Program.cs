@@ -6,6 +6,7 @@ using Google.Apis.Blogger.v3.Data;
 using Google.Apis.Services;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -41,10 +42,12 @@ namespace CryptoTalkiesDigestBlogBot
             Program prg = new Program();
             List<string> getCryptoNews = GetNewsTweetfromFirebaseAsync();
 
-            // ------------------ Dynamic Title from Description ------------------
-            string description = getCryptoNews[1];
-            string dynamicTitle = GenerateDynamicTitleAsync(description).Result;
+            // ------------------ Dynamic Title & Formatted Content ------------------
+            string rawDescription = getCryptoNews[1];
+            string dynamicTitle = GenerateDynamicTitleAsync(rawDescription).Result;
             dynamicTitle = dynamicTitle.Trim('"');
+
+            string formattedContent = GenerateDynamicDescriptionAsync(rawDescription).Result;
 
             string clientId = "280293091039-opcuarjj52k9r41469bi7mcrhbtfv63f.apps.googleusercontent.com";
             string clientSecret = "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";
@@ -52,7 +55,7 @@ namespace CryptoTalkiesDigestBlogBot
 
             // --------------- Generate Image & SEO Tags dynamically ----------------
             string imageUrl = EnhanceMediumContentImage(dynamicTitle).Result;
-            List<string> seoTags = GetTrendingSEOTagsAsync(getCryptoNews[0] + " " + getCryptoNews[1]).Result;
+            List<string> seoTags = GetTrendingSEOTagsAsync(getCryptoNews[0] + " " + rawDescription).Result;
 
             // ------------------ Blogger Authentication -----------------
             UserCredential credential = GetCredential(clientId, clientSecret);
@@ -63,28 +66,38 @@ namespace CryptoTalkiesDigestBlogBot
             });
 
             // ------------------ Build HTML Content -----------------
-            string html = string.Format(@"
-<img src=""{0}"" style=""width:100%;border-radius:12px;"" />
-<br/><br/>
-<p>{1}</p>", imageUrl, getCryptoNews[1]);
+            string html = "<img src=\"" + imageUrl + "\" style=\"width:100%;border-radius:12px;margin-bottom:24px;\" />" + formattedContent;
+
+            Console.WriteLine("Title: " + dynamicTitle);
+            Console.WriteLine("Image URL: " + imageUrl);
+            Console.WriteLine("Tags: " + string.Join(", ", seoTags));
 
             Post post = new Post
             {
                 Title = dynamicTitle,
                 Content = html,
-                Labels = seoTags.ToArray()
+                Labels = seoTags.Count > 0 ? seoTags : null
             };
 
-            // ------------------ Insert Post (SYNC) -----------------
+            // ------------------ Insert Post to Blogger (SYNC) -----------------
             try
             {
                 Post insertedPost = service.Posts.Insert(post, blogId).Execute();
-                Console.WriteLine("Post created successfully. Post URL: " + insertedPost.Url);
+                Console.WriteLine("Blogger post created: " + insertedPost.Url);
+            }
+            catch (Google.GoogleApiException gex)
+            {
+                Console.WriteLine("Blogger API Error: " + gex.Message);
+                if (gex.Error != null)
+                    Console.WriteLine("Error details: " + JsonSerializer.Serialize(gex.Error));
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred: " + ex.Message);
+                Console.WriteLine("Blogger error: " + ex.Message);
             }
+
+            // ------------------ Save to Firestore (cryptotalkies.net) -----------------
+            WriteToFirestoreAsync(dynamicTitle, formattedContent, imageUrl, seoTags).Wait();
         }
 
         static UserCredential GetCredential(string clientId, string clientSecret)
@@ -158,7 +171,8 @@ namespace CryptoTalkiesDigestBlogBot
         // ---------------- OpenAI Dynamic Description ----------------
         static async Task<string> GenerateDynamicDescriptionAsync(string description)
         {
-            string title = description; // fallback
+            // Fallback: wrap raw text in a readable paragraph
+            string fallback = "<p style=\"font-size:17px;line-height:1.8;color:#333;\">" + description + "</p>";
 
             try
             {
@@ -166,50 +180,23 @@ namespace CryptoTalkiesDigestBlogBot
                 httpClient.DefaultRequestHeaders.Authorization =
                     new AuthenticationHeaderValue("Bearer", OPENAI_API_KEY);
 
-
-                var prompt = $@"
-Write a detailed, informative, and engaging blog article for the website CryptoTalkies.net about the topic: ""{description}"".
-
-Requirements:
-1. Audience: Crypto enthusiasts, investors, and beginners looking for insights.
-2. Tone: Professional yet approachable, clear, and engaging.
-3. Structure:
-   - Catchy title (SEO-friendly)
-   - Introduction (hook + overview)
-   - Subheadings (H2/H3) to break content into sections
-   - Key points, explanations, and examples
-   - Latest statistics, trends, or news (if relevant)
-   - Actionable insights for readers
-   - Conclusion summarizing key takeaways
-4. Word count: 800–1200 words.
-5. Include a short meta description (150–160 characters) for SEO.
-6. Add 3–5 relevant keywords naturally in the content.
-7. Use bullet points or numbered lists where appropriate for readability.
-
-Example:
-Title: ""Top 5 Altcoins to Watch in 2026: Insights for Smart Crypto Investors""
-
-Then provide:
-- A well-written article with headings, subheadings, and paragraphs.
-- A meta description.
-- Suggested tags for the post.
-";
+                var prompt = "Write an engaging HTML blog article for CryptoTalkies.net based on this news: \"" + description + "\". " +
+                    "Requirements: " +
+                    "Return ONLY valid HTML — no markdown, no code fences, no extra commentary. " +
+                    "Structure: one <h2> introduction heading, 2-3 <h3> section headings, <p> paragraphs with font-size:17px and line-height:1.8, " +
+                    "<ul>/<li> bullet lists where appropriate, and a <p><strong>Key Takeaway:</strong> ...</p> closing paragraph. " +
+                    "Tone: professional yet approachable. Audience: crypto enthusiasts and investors. Length: 400-600 words.";
 
                 var payload = new
                 {
                     model = "gpt-4o",
                     messages = new[]
                     {
-        new
-        {
-            role = "user",
-            content = prompt
-        }
-    },
+                        new { role = "user", content = prompt }
+                    },
                     temperature = 0.7,
-                    max_tokens = 3500
+                    max_tokens = 2000
                 };
-
 
                 var content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
                 var response = await httpClient.PostAsync("https://api.openai.com/v1/chat/completions", content);
@@ -225,7 +212,7 @@ Then provide:
                         .GetString();
 
                     if (!string.IsNullOrWhiteSpace(result))
-                        title = result.Trim().Replace("\n", "");
+                        return result.Trim();
                 }
             }
             catch (Exception ex)
@@ -233,7 +220,7 @@ Then provide:
                 Console.WriteLine("Dynamic Description Generation Error: " + ex.Message);
             }
 
-            return title;
+            return fallback;
         }
 
 
@@ -273,17 +260,22 @@ Then provide:
         // ---------------- OpenAI Image Generation ----------------
         static async Task<string> EnhanceMediumContentImage(string prompt)
         {
-            string imageUrl = string.Empty;
+            const string fallbackUrl = "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=1024&h=1024&fit=crop&q=80";
+            const string mediumToken = "2579ffb241a6a3cb058aa403bfe77f9fc0c1287232f0a312ef13e95411022afb2";
+            string tempFile = Path.Combine(Path.GetTempPath(), $"digest_img_{Guid.NewGuid():N}.png");
+
             try
             {
+                // Step 1: Generate image with gpt-image-1
                 httpClient.DefaultRequestHeaders.Clear();
                 httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", OPENAI_API_KEY);
 
                 var payload = new
                 {
-                    model = "dall-e-3",
+                    model = "gpt-image-1",
                     prompt = "Generate a professional crypto blog image without text. Topic: " + prompt,
                     size = "1024x1024",
+                    quality = "medium",
                     n = 1
                 };
 
@@ -292,17 +284,115 @@ Then provide:
                 response.EnsureSuccessStatusCode();
 
                 string responseBody = await response.Content.ReadAsStringAsync();
+                byte[] imageBytes;
                 using (JsonDocument doc = JsonDocument.Parse(responseBody))
                 {
-                    imageUrl = doc.RootElement.GetProperty("data")[0].GetProperty("url").GetString();
+                    string b64 = doc.RootElement.GetProperty("data")[0].GetProperty("b64_json").GetString();
+                    imageBytes = Convert.FromBase64String(b64);
+                }
+
+                // Step 2: Save to temp file
+                File.WriteAllBytes(tempFile, imageBytes);
+                Console.WriteLine("Image saved to temp: " + tempFile);
+
+                // Step 3: Upload to Medium CDN using manually constructed multipart (unquoted boundary)
+                string boundary = $"FormBoundary{Guid.NewGuid():N}";
+                byte[] header = Encoding.UTF8.GetBytes(
+                    $"--{boundary}\r\n" +
+                    "Content-Disposition: form-data; name=\"image\"; filename=\"digest_image.png\"\r\n" +
+                    "Content-Type: image/png\r\n\r\n");
+                byte[] footer = Encoding.ASCII.GetBytes($"\r\n--{boundary}--\r\n");
+
+                byte[] body;
+                using (var ms = new MemoryStream(header.Length + imageBytes.Length + footer.Length))
+                {
+                    ms.Write(header, 0, header.Length);
+                    ms.Write(imageBytes, 0, imageBytes.Length);
+                    ms.Write(footer, 0, footer.Length);
+                    body = ms.ToArray();
+                }
+
+                using (var uploadClient = new HttpClient())
+                {
+                    var uploadRequest = new HttpRequestMessage(HttpMethod.Post, "https://api.medium.com/v1/images");
+                    uploadRequest.Headers.Add("Authorization", $"Bearer {mediumToken}");
+                    uploadRequest.Headers.Add("Accept", "application/json");
+                    uploadRequest.Content = new ByteArrayContent(body);
+                    uploadRequest.Content.Headers.TryAddWithoutValidation("Content-Type", $"multipart/form-data; boundary={boundary}");
+
+                    var uploadResponse = await uploadClient.SendAsync(uploadRequest);
+                    string uploadBody = await uploadResponse.Content.ReadAsStringAsync();
+                    Console.WriteLine("Medium upload response: " + uploadBody);
+                    uploadResponse.EnsureSuccessStatusCode();
+
+                    using (JsonDocument doc = JsonDocument.Parse(uploadBody))
+                    {
+                        string cdnUrl = doc.RootElement.GetProperty("data").GetProperty("url").GetString();
+                        Console.WriteLine("Image uploaded to Medium CDN: " + cdnUrl);
+                        return cdnUrl;
+                    }
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Image Generation Error: " + ex.Message);
+                Console.WriteLine("Image Generation/Upload Error: " + ex.Message);
+                return fallbackUrl;
             }
+            finally
+            {
+                if (File.Exists(tempFile))
+                    File.Delete(tempFile);
+            }
+        }
 
-            return imageUrl;
+        // ---------------- Firestore Write ----------------
+        static async Task WriteToFirestoreAsync(string title, string content, string imageUrl, List<string> tags)
+        {
+            const string projectId = "cryptotalkies-b49a9";
+            const string apiKey = "AIzaSyA8xmCExGKaPACkJA2jUaNfvNQiZ3T1r5Q";
+
+            try
+            {
+                // Generate URL slug from title
+                string slug = System.Text.RegularExpressions.Regex.Replace(title.ToLower(), @"[^a-z0-9\s]", "").Trim();
+                slug = System.Text.RegularExpressions.Regex.Replace(slug, @"\s+", "-");
+                if (slug.Length > 80) slug = slug.Substring(0, 80).TrimEnd('-');
+
+                // Generate plain-text excerpt (strip HTML tags, first 200 chars)
+                string plainText = System.Text.RegularExpressions.Regex.Replace(content, "<[^>]+>", " ");
+                plainText = System.Text.RegularExpressions.Regex.Replace(plainText, @"\s+", " ").Trim();
+                string excerpt = plainText.Length > 200 ? plainText.Substring(0, 200).TrimEnd() + "..." : plainText;
+
+                // Build Firestore REST API document (using JsonSerializer to safely escape all strings)
+                string tagsJson = "[" + string.Join(",", tags.Select(t => $"{{\"stringValue\":{JsonSerializer.Serialize(t)}}}")) + "]";
+                string docJson = "{\"fields\":{" +
+                    $"\"title\":{{\"stringValue\":{JsonSerializer.Serialize(title)}}}," +
+                    $"\"content\":{{\"stringValue\":{JsonSerializer.Serialize(content)}}}," +
+                    $"\"imageUrl\":{{\"stringValue\":{JsonSerializer.Serialize(imageUrl)}}}," +
+                    $"\"tags\":{{\"arrayValue\":{{\"values\":{tagsJson}}}}}," +
+                    $"\"slug\":{{\"stringValue\":{JsonSerializer.Serialize(slug)}}}," +
+                    $"\"publishedAt\":{{\"timestampValue\":\"{DateTime.UtcNow:yyyy-MM-ddTHH:mm:ssZ}\"}}," +
+                    $"\"excerpt\":{{\"stringValue\":{JsonSerializer.Serialize(excerpt)}}}" +
+                    "}}";
+
+                string url = $"https://firestore.googleapis.com/v1/projects/{projectId}/databases/(default)/documents/BlogPosts?key={apiKey}";
+
+                using (var client = new HttpClient())
+                {
+                    var requestContent = new StringContent(docJson, Encoding.UTF8, "application/json");
+                    var response = await client.PostAsync(url, requestContent);
+                    string body = await response.Content.ReadAsStringAsync();
+
+                    if (response.IsSuccessStatusCode)
+                        Console.WriteLine("✅ Firestore post saved. Slug: " + slug);
+                    else
+                        Console.WriteLine("❌ Firestore error " + (int)response.StatusCode + ": " + body);
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Firestore Write Error: " + ex.Message);
+            }
         }
 
         // ---------------- OpenAI SEO Tag Generation ----------------
@@ -322,11 +412,11 @@ Then provide:
                         new
                         {
                             role = "user",
-                            content = "Generate 5-10 short trending SEO-friendly tags for a crypto blog. Return only comma-separated tags. Content: " + content
+                            content = "Generate exactly 8 SEO-friendly Blogger labels for a crypto blog post. Rules: each label must be 1-3 words, no hyphens, no apostrophes, no special characters, only letters and spaces. Return ONLY a comma-separated list, nothing else. Content: " + content
                         }
                     },
-                    temperature = 0.7,
-                    max_tokens = 100
+                    temperature = 0.5,
+                    max_tokens = 80
                 };
 
                 var contentBody = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
@@ -344,7 +434,7 @@ Then provide:
 
                     foreach (var tag in result.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
                     {
-                        string clean = tag.Trim().Replace("#", "");
+                        string clean = System.Text.RegularExpressions.Regex.Replace(tag.Trim(), @"[^a-zA-Z0-9 ]", "").Trim();
                         if (!string.IsNullOrEmpty(clean)) tags.Add(clean);
                     }
                 }
