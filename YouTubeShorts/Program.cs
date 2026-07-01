@@ -818,7 +818,7 @@ public class Program
     {
         try
         {
-            string accessKey = "AKIATR5PCK6ICGTZ54PW";
+            string accessKey = "xxxxxxxxxxxxxxxxxxxxxx";
             string secretKey = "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";
             var credentials = new BasicAWSCredentials(accessKey, secretKey);
 
