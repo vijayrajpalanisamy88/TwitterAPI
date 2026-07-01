@@ -860,7 +860,7 @@ public class Program
 
     static string GenerateVoiceOver(string text, string outputFilePath)
     {
-        string accessKey = "AKIATR5PCK6ICGTZ54PW";
+        string accessKey = "xxxxxxxxxxxx";
         string secretKey = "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";
         var credentials = new BasicAWSCredentials(accessKey, secretKey);
 
