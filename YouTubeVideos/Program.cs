@@ -1,12 +1,10 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.IO;
 using System.Linq;
-using System.Text;
-using System.Text.Json;
 using System.Threading.Tasks;
 using Amazon.Polly;
 using Amazon.Polly.Model;
@@ -300,8 +298,8 @@ namespace YouTubeVideos
         public void GenerateVoiceoverWithPolly(string text, string outputFilePath)
         {
             // Replace with your AWS credentials
-            string accessKey = "AKIATR5PCK6ICGTZ54PW";
-            string secretKey = "aiaKW02t15zO5d0/FsMC2EIuS8I6Bbc9yd2RF1bO";
+            string accessKey = AppSecrets.Get("AWS_ACCESS_KEY_ID");
+            string secretKey = AppSecrets.Get("AWS_SECRET_ACCESS_KEY");
             var credentials = new BasicAWSCredentials(accessKey, secretKey);
 
             // Initialize Amazon Polly client
@@ -408,7 +406,7 @@ namespace YouTubeVideos
             }
         }
 
-   
+
 
         void GenerateStyledSlides(List<QuizQuestion> questions)
         {

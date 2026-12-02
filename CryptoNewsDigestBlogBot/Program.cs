@@ -1,14 +1,10 @@
-﻿using Firebase.Database;
-using Firebase.Database.Query;
-using FirebaseNetAPICSharp;
-using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
-using System.Globalization;
-using System.Linq;
 using System.Net.Http;
-using System.Text;
 using System.Threading.Tasks;
+using Firebase.Database;
+using Firebase.Database.Query;
+using Newtonsoft.Json;
 
 namespace CryptoNewsDigestBlogBot
 {
@@ -16,7 +12,6 @@ namespace CryptoNewsDigestBlogBot
     {
 
         FirebaseClient firebaseNews = new FirebaseClient("https://cryptotalkiesblog-default-rtdb.firebaseio.com/");
-        FirebaseDB fbdb = new FirebaseDB("https://cryptotalkiesblog-default-rtdb.firebaseio.com/");
 
 
         // Root myDeserializedClass = JsonConvert.DeserializeObject<Root>(myJsonResponse);
@@ -42,18 +37,18 @@ namespace CryptoNewsDigestBlogBot
         public async Task AddCryptoDigest()
         {
             // fbdb.Delete();
-            string url = "https://cryptonews-api.com/api/v1/sundown-digest?page=1&items=1&token=g4rircqleh3rs4nmg3phlrtu7en7pnsdmomunhp6";
+            string url = "https://cryptonews-api.com/api/v1/sundown-digest?page=1&items=1&token=" + AppSecrets.Get("CRYPTONEWS_API_TOKEN");
 
-           // string url = "https://cryptonews-api.com/api/v1/sundown-digest?page=1&items=100&token=g4rircqleh3rs4nmg3phlrtu7en7pnsdmomunhp6";
+            // string url = "https://cryptonews-api.com/api/v1/sundown-digest?page=1&items=100&token=REDACTED";
             using (var client = new HttpClient())
             {
                 client.BaseAddress = new Uri(url);
                 //https://api.xxx.com/v1/profile"/"
 
-                HttpResponseMessage response = client.GetAsync("").Result;
+                using HttpResponseMessage response = await client.GetAsync("");
                 if (response.IsSuccessStatusCode)
                 {
-                    var contents = response.Content.ReadAsStringAsync().Result.ToString();
+                    var contents = await response.Content.ReadAsStringAsync();
 
                     // Deserialize the JSON into C# objects
                     Root root = JsonConvert.DeserializeObject<Root>(contents);
@@ -81,7 +76,7 @@ namespace CryptoNewsDigestBlogBot
                            .Child("Events")
                            .PostAsync(new Datum() { id = eventData.id, date = getDate, text = replacedString, headline = replacedheadline });
                         }
-                        catch (Exception ex)
+                        catch (Exception)
                         {
 
                         }

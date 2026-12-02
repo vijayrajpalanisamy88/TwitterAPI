@@ -460,8 +460,8 @@ namespace YouTubeVideos
 
         public void GenerateVoiceoverWithPolly(string text, string outputFilePath)
         {
-            string accessKey = "AKIATR5PCK6ICGTZ54PW";
-            string secretKey = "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";
+            string accessKey = AppSecrets.Get("AWS_ACCESS_KEY_ID");
+            string secretKey = AppSecrets.Get("AWS_SECRET_ACCESS_KEY");
             var credentials = new BasicAWSCredentials(accessKey, secretKey);
 
             using (var client = new AmazonPollyClient(credentials, Amazon.RegionEndpoint.USEast1))

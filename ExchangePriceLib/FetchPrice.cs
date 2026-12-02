@@ -1,9 +1,6 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Net;
 using System.Net.Http;
-using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
@@ -194,12 +191,9 @@ namespace ExchangePriceLib
     {"Poloniex", "https://api.poloniex.com/v1/tickers?symbol=" + getCoinName + "/USDT"}
 };
 
+            // TLS 1.2/1.3 are negotiated by the OS defaults on .NET; ServicePointManager no longer affects HttpClient.
             using (HttpClient client = new HttpClient())
             {
-                // Enable TLS 1.2 and TLS 1.3 protocols
-                System.Net.ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | SecurityProtocolType.Ssl3;
-
-
                 client.Timeout = TimeSpan.FromSeconds(30);
 
                 //foreach (var exchange in exchangeEndpoints)
@@ -222,7 +216,7 @@ namespace ExchangePriceLib
                         decimal price = ParseBtcPrice(responseBody, exchangeName, getCoinName);
                         if (exchangeName == "Indodax")
                             cPrice = " at IDR " + Convert.ToString(price);
-                        if(exchangeName == "Bithumb")
+                        if (exchangeName == "Bithumb")
                             cPrice = " at KRW " + Convert.ToString(price);
                         else if (price == 0)
                             cPrice = "";
@@ -231,12 +225,9 @@ namespace ExchangePriceLib
                     }
 
                 }
-                catch (HttpRequestException ex)
+                catch (Exception)
                 {
-                    cPrice = "";
-                }
-                catch (Exception ex)
-                {
+                    // Price lookup is best-effort: any network or parse failure omits the price.
                     cPrice = "";
                 }
                 //}
@@ -1737,7 +1728,7 @@ namespace ExchangePriceLib
             {
                 try
                 {
-                    var apiKey = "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";
+                    var apiKey = AppSecrets.Get("OPENAI_API_KEY");
                     var apiUrl = "https://api.openai.com/v1/completions";
 
                     var requestData = new

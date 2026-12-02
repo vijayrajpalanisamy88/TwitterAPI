@@ -1,14 +1,11 @@
-﻿using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Net.Http;
-using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
-using FirebaseNetAPICSharp;
 using Firebase.Database;
 using Firebase.Database.Query;
-using System.Text.Json;
+using Newtonsoft.Json.Linq;
 
 namespace CryptoCoinDetails
 {
@@ -26,7 +23,7 @@ namespace CryptoCoinDetails
 
         //static async Task Main(string[] args)
         //{
-        //    string apiKey = "coinranking1a5f0bedeb7f4383b3af6aa763f264d616316009f817072b"; // Replace with your CoinRanking API key
+        //    string apiKey = "REDACTED"; // Replace with your CoinRanking API key
         //    string url = "https://api.coinranking.com/v2/coins"; // API endpoint
 
         //    // Add headers
@@ -130,7 +127,7 @@ namespace CryptoCoinDetails
         //    {
         //        try
         //        {
-        //            var apiKey = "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";
+        //            var apiKey = "REDACTED";
         //            var apiUrl = "https://api.openai.com/v1/completions";
 
         //            var requestData = new
@@ -190,7 +187,7 @@ namespace CryptoCoinDetails
 
         public static async Task<string> EnhanceContent(string coinName)
         {
-            var apiKey = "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";
+            var apiKey = AppSecrets.Get("OPENAI_API_KEY");
             var apiUrl = "https://api.openai.com/v1/completions";
 
             var requestData = new
@@ -207,7 +204,7 @@ namespace CryptoCoinDetails
                 var jsonRequest = JsonSerializer.Serialize(requestData);
                 var httpContent = new StringContent(jsonRequest, System.Text.Encoding.UTF8, "application/json");
 
-                var response = await httpClient.PostAsync(apiUrl, httpContent);
+                using var response = await httpClient.PostAsync(apiUrl, httpContent);
                 response.EnsureSuccessStatusCode();
 
                 var jsonResponse = await response.Content.ReadAsStringAsync();

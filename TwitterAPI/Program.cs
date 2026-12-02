@@ -1,34 +1,20 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using TweetSharp;
 using System.Net.Http;
-using System.Net.Http.Headers;
-using HttpMethod = System.Net.Http.HttpMethod;
-using System.Globalization;
-using Firebase.Database;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using FirebaseHelper;
 using Newtonsoft.Json;
-using System.IO;
-using System.Net;
-using System.Web.Script.Serialization;
-using RestSharp;
-using System.Collections;
-using Newtonsoft.Json.Linq;
-using Tweetinvi.Exceptions;
-using Tweetinvi.Core.Models;
 using Tweetinvi;
+using Tweetinvi.Exceptions;
 using Tweetinvi.Models;
-using Tweetinvi.Client;
-using System.Security.RightsManagement;
-using Tweetinvi.Parameters;
-using System.Security.Cryptography;
-using System.Text.Json;
+using HttpMethod = System.Net.Http.HttpMethod;
 using JsonSerializer = System.Text.Json.JsonSerializer;
-using System.Text.RegularExpressions;
-using OAuth2.Client;
 
 namespace GlobalMarketNewsPostTweet
 {
@@ -41,13 +27,10 @@ namespace GlobalMarketNewsPostTweet
 
     class Program
     {
-        private static string customer_key = "3KrYOh8RFxKHdfQGSKG8xQzlk";
-        private static string customer_key_secret = "6biQYZe08inW8zhTZBNZv1xx1LYSAhX3bsHKqBbhMEfOByDsn3";
-        private static string access_key = "1908835727980240896-wH7XEmAzDfJAOpaxcxDDgHC7jeJGkt";
-        private static string access_key_secret = "3eqBMJ9zhgJV13ZMAzxzbXw8QTjGmhpr2PXzxOWw0EJHt";
-
-        private static TwitterService service = new TwitterService(customer_key, customer_key_secret, access_key, access_key_secret);
-
+        private static string customer_key = AppSecrets.Get("TWITTER_CONSUMER_KEY");
+        private static string customer_key_secret = AppSecrets.Get("TWITTER_CONSUMER_SECRET");
+        private static string access_key = AppSecrets.Get("TWITTER_ACCESS_TOKEN");
+        private static string access_key_secret = AppSecrets.Get("TWITTER_ACCESS_TOKEN_SECRET");
 
         private static async Task Main(string[] args)
         {
@@ -61,13 +44,13 @@ namespace GlobalMarketNewsPostTweet
             try
             {
 
-                List<string> GetNewsTweet = GetNewsTweetfromFirebaseAsync();
+                List<string> GetNewsTweet = await GetNewsTweetfromFirebaseAsync();
 
                 string imagePath = GetNewsTweet[1];
                 string localimagepath = "C:\\Users\\HIIII\\Downloads\\CryptoNewsdemo\\TwitterImagePath\\";
                 //string localimagepath = "C:\\Users\\Administrator\\Desktop\\Crypto Talkies\\Crypto Talkies Automated Jobs\\Twitter\\MarketNewsTwitter\\ImagePath\\";
                 string fileName = GetFileNameFromUrl(imagePath);
-                p.DownloadImages(imagePath, localimagepath);
+                await p.DownloadImages(imagePath, localimagepath);
                 string fName = Path.GetFileName(localimagepath);
 
                 var client2 = new TwitterClient(customer_key, customer_key_secret, access_key, access_key_secret);
@@ -77,13 +60,13 @@ namespace GlobalMarketNewsPostTweet
 
                 string mediaId = media.Id.ToString();
 
-                var consumerKey = "3KrYOh8RFxKHdfQGSKG8xQzlk";
-                var consumerSecret = "6biQYZe08inW8zhTZBNZv1xx1LYSAhX3bsHKqBbhMEfOByDsn3";
-                var token = "1908835727980240896-wH7XEmAzDfJAOpaxcxDDgHC7jeJGkt";
-                var tokenSecret = "3eqBMJ9zhgJV13ZMAzxzbXw8QTjGmhpr2PXzxOWw0EJHt";
+                var consumerKey = AppSecrets.Get("TWITTER_CONSUMER_KEY");
+                var consumerSecret = AppSecrets.Get("TWITTER_CONSUMER_SECRET");
+                var token = AppSecrets.Get("TWITTER_ACCESS_TOKEN");
+                var tokenSecret = AppSecrets.Get("TWITTER_ACCESS_TOKEN_SECRET");
                 var timestamp = GetTimestampInSeconds();
                 var nonce = GenerateNonce();
-                List<string> tweetText = GetNewsTweetfromFirebaseAsync();
+                List<string> tweetText = await GetNewsTweetfromFirebaseAsync();
 
                 var baseString = $"oauth_consumer_key={Uri.EscapeDataString(consumerKey)}&" +
                                  $"oauth_nonce={Uri.EscapeDataString(nonce)}&" +
@@ -122,26 +105,26 @@ namespace GlobalMarketNewsPostTweet
                     // Create JSON payload including media ID
                     string jsonPayload = $"{{\"text\": \"{jsonTweet}\", \"media\": {{\"media_ids\": [\"{mediaId}\"]}} }}";
 
-                    var request = new HttpRequestMessage(System.Net.Http.HttpMethod.Post, "https://api.twitter.com/2/tweets");
+                    using var request = new HttpRequestMessage(System.Net.Http.HttpMethod.Post, "https://api.twitter.com/2/tweets");
                     request.Headers.Add("Authorization", authorizationHeader);
                     //var content = new StringContent($"{{\"text\": \"{jsonTweet}\"}}", Encoding.UTF8, "application/json");
                     var content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
                     request.Content = content;
 
                     // Send the request and handle the response
-                    var response = client1.SendAsync(request).Result;
+                    using var response = await client1.SendAsync(request);
                     var responseContent = await response.Content.ReadAsStringAsync();
                     var errorObject = JsonConvert.DeserializeObject<dynamic>(responseContent);
                     Console.WriteLine(errorObject);
 
                     response.EnsureSuccessStatusCode();
-                    Console.WriteLine(response.Content.ReadAsStringAsync().Result);
+                    Console.WriteLine(await response.Content.ReadAsStringAsync());
                 }
                 //  await PostNewTweet(GetNewsTweet[0]);
                 await Task.Delay(5000);
                 Console.WriteLine(GetNewsTweet);
             }
-            catch (TwitterException te)
+            catch (TwitterException)
             {
 
 
@@ -149,7 +132,7 @@ namespace GlobalMarketNewsPostTweet
 
         }
 
-        public void DownloadImages(string articleURL, string downloadPath)
+        public async Task DownloadImages(string articleURL, string downloadPath)
         {
             if (!Directory.Exists(downloadPath))
             {
@@ -166,9 +149,10 @@ namespace GlobalMarketNewsPostTweet
                     var localPath = Path.Combine(downloadPath, fileName);
 
                     // Download the image
-                    using (var client = new WebClient())
+                    using (var client = new HttpClient())
                     {
-                        client.DownloadFile(imageUrl, localPath);
+                        var imageBytes = await client.GetByteArrayAsync(imageUrl);
+                        await File.WriteAllBytesAsync(localPath, imageBytes);
                     }
 
                     // Convert .webp to .jpg if needed
@@ -203,22 +187,22 @@ namespace GlobalMarketNewsPostTweet
 
         public string requestData(string url)
         {
-            HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
-            HttpWebResponse resp = (HttpWebResponse)req.GetResponse();
+            using var client = new HttpClient();
+            using var resp = client.Send(new HttpRequestMessage(HttpMethod.Get, url));
+            resp.EnsureSuccessStatusCode();
 
-            StreamReader sr = new StreamReader(resp.GetResponseStream());
+            using var sr = new StreamReader(resp.Content.ReadAsStream());
             string results = sr.ReadToEnd();
-            sr.Close();
 
             return results;
         }
-        private static List<string> GetNewsTweetfromFirebaseAsync()
+        private static async Task<List<string>> GetNewsTweetfromFirebaseAsync()
         {
 
 
             List<Article> ar = new List<Article>();
             FirebaseHelper.FirebaseHelper fh = new FirebaseHelper.FirebaseHelper();
-            ar = (List<Article>)fh.GetAllNews().Result;
+            ar = await fh.GetAllNews();
             string newTitle = ar[0].Title;
 
             string newcontent = ar[0].Content;
@@ -298,7 +282,7 @@ namespace GlobalMarketNewsPostTweet
             {
                 try
                 {
-                    var apiKey = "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";
+                    var apiKey = AppSecrets.Get("OPENAI_API_KEY");
                     var apiUrl = "https://api.openai.com/v1/completions";
 
                     var requestData = new
@@ -335,7 +319,7 @@ namespace GlobalMarketNewsPostTweet
                     var jsonResponse = await response.Content.ReadAsStringAsync();
                     dynamic responseData = JsonSerializer.Deserialize<dynamic>(jsonResponse);
 
-                    JsonDocument jsonDocument = JsonDocument.Parse(jsonResponse);
+                    using JsonDocument jsonDocument = JsonDocument.Parse(jsonResponse);
                     JsonElement root = jsonDocument.RootElement;
 
                     string generatedText = root.GetProperty("choices")[0].GetProperty("text").ToString();

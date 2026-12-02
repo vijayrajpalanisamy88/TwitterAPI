@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Net.Http.Headers;
+using System;
 using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
@@ -27,7 +24,7 @@ namespace Pinterest
             {
                 // Create a POST request
                 var content = new StringContent(pinData, Encoding.UTF8, "application/json");
-                var response = await client.PostAsync(apiUrl, content);
+                using var response = await client.PostAsync(apiUrl, content);
 
                 // Check if request was successful
                 if (response.IsSuccessStatusCode)

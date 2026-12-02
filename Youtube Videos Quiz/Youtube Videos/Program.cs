@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -6,20 +6,18 @@ using System.Drawing.Drawing2D;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
-using System.Text;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using Amazon.Polly;
 using Amazon.Polly.Model;
 using Amazon.Runtime;
 using Firebase.Database;
-using Newtonsoft.Json;
 using Google.Apis.Auth.OAuth2;
 using Google.Apis.Services;
-using Google.Apis.YouTube.v3.Data;
 using Google.Apis.YouTube.v3;
-using OfficeOpenXml;
-using System.Threading;
+using Google.Apis.YouTube.v3.Data;
+using Newtonsoft.Json;
 
 namespace YouTubeVideos
 {
@@ -52,7 +50,6 @@ namespace YouTubeVideos
                 // Combine slides and audio into a video
                 await vid.GenerateQuizVideo(jsonQuiz);
 
-                string filePath = "C:\\Users\\HIIII\\source\\repos\\TwitterAPI\\YouTubeVideos\\bin\\Debug\\Crypto.xlsx";
                 //string filePath = "C:\\Users\\Administrator\\Desktop\\Crypto Talkies\\Crypto Talkies Automated Jobs\\Youtube Videos\\bin\\Debug\\Crypto.xlsx";
                 string downloadsFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
 
@@ -68,7 +65,7 @@ namespace YouTubeVideos
                 using (var stream = new FileStream("client_secret.json", FileMode.Open, FileAccess.Read))
                 {
                     credential = await GoogleWebAuthorizationBroker.AuthorizeAsync(
-                        GoogleClientSecrets.Load(stream).Secrets,
+                        GoogleClientSecrets.FromStream(stream).Secrets,
                         new[] { YouTubeService.Scope.YoutubeUpload },
                         "user",
                         CancellationToken.None
@@ -78,8 +75,8 @@ namespace YouTubeVideos
                 //string filePath = "C:\\Users\\HIIII\\source\\repos\\TwitterAPI\\YouTubeVideos\\bin\\Debug\\Crypto.xlsx";
                 ////string filePath = "C:\\Users\\Administrator\\Desktop\\Crypto Talkies\\Crypto Talkies Automated Jobs\\Youtube Videos\\bin\\Debug\\Crypto.xlsx";
 
-                
-        
+
+
                 var youtubeService = new YouTubeService(new BaseClientService.Initializer
                 {
                     HttpClientInitializer = credential,
@@ -89,7 +86,7 @@ namespace YouTubeVideos
                 // Specify the video file path
                 string videoFilePath = outputFilePath;
                 string inp = jsonQuiz;
-                
+
                 string descript = await EnhanceDescriptionContent(jsonQuiz);
 
                 // Create a video object
@@ -142,7 +139,7 @@ namespace YouTubeVideos
             {
                 try
                 {
-                    var apiKey = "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";
+                    var apiKey = AppSecrets.Get("OPENAI_API_KEY");
                     var apiUrl = "https://api.openai.com/v1/chat/completions"; // Updated endpoint for ChatGPT
 
                     // Define the request body for the ChatGPT API
@@ -163,11 +160,11 @@ namespace YouTubeVideos
                     var jsonRequest = System.Text.Json.JsonSerializer.Serialize(requestData);
                     var httpContent = new StringContent(jsonRequest, System.Text.Encoding.UTF8, "application/json");
 
-                    var response = await httpClient.PostAsync(apiUrl, httpContent);
+                    using var response = await httpClient.PostAsync(apiUrl, httpContent);
                     response.EnsureSuccessStatusCode();
 
                     var jsonResponse = await response.Content.ReadAsStringAsync();
-                    var jsonDocument = JsonDocument.Parse(jsonResponse);
+                    using var jsonDocument = JsonDocument.Parse(jsonResponse);
                     var root = jsonDocument.RootElement;
 
                     // Extracting the content from the ChatGPT response
@@ -199,7 +196,7 @@ namespace YouTubeVideos
             {
                 try
                 {
-                    var apiKey = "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";
+                    var apiKey = AppSecrets.Get("OPENAI_API_KEY");
                     var apiUrl = "https://api.openai.com/v1/completions";
 
                     var requestData = new
@@ -214,13 +211,13 @@ namespace YouTubeVideos
                     var jsonRequest = System.Text.Json.JsonSerializer.Serialize(requestData);
                     var httpContent = new StringContent(jsonRequest, System.Text.Encoding.UTF8, "application/json");
 
-                    var response = await httpClient.PostAsync(apiUrl, httpContent);
+                    using var response = await httpClient.PostAsync(apiUrl, httpContent);
                     response.EnsureSuccessStatusCode();
 
                     var jsonResponse = await response.Content.ReadAsStringAsync();
                     dynamic responseData = System.Text.Json.JsonSerializer.Deserialize<dynamic>(jsonResponse);
 
-                    JsonDocument jsonDocument = JsonDocument.Parse(jsonResponse);
+                    using JsonDocument jsonDocument = JsonDocument.Parse(jsonResponse);
                     JsonElement root = jsonDocument.RootElement;
 
                     string generatedText = root.GetProperty("choices")[0].GetProperty("text").ToString();
@@ -331,7 +328,7 @@ namespace YouTubeVideos
             string slideshowCommand = $"-f concat -safe 0 -i \"{tempSlideListFile}\" -i \"{concatenatedAudio}\" -s 1920x1080 -c:v libx264 -r 30 -pix_fmt yuv420p -shortest \"{outputVideoPath}\"";
             ExecuteFFmpeg(slideshowCommand);
 
-            
+
             Console.WriteLine($"Video created successfully at: {outputVideoPath}");
 
             // Cleanup temporary files
@@ -342,8 +339,8 @@ namespace YouTubeVideos
         public void GenerateVoiceoverWithPolly(string text, string outputFilePath)
         {
             // Replace with your AWS credentials
-            string accessKey = "AKIATR5PCK6ICGTZ54PW";
-            string secretKey = "aiaKW02t15zO5d0/FsMC2EIuS8I6Bbc9yd2RF1bO";
+            string accessKey = AppSecrets.Get("AWS_ACCESS_KEY_ID");
+            string secretKey = AppSecrets.Get("AWS_SECRET_ACCESS_KEY");
             var credentials = new BasicAWSCredentials(accessKey, secretKey);
 
             // Initialize Amazon Polly client
@@ -356,7 +353,7 @@ namespace YouTubeVideos
                     OutputFormat = OutputFormat.Mp3,
                     VoiceId = VoiceId.Raveena,
                     LanguageCode = LanguageCode.EnIN
-                   
+
                 };
 
                 // Generate speech and save to file

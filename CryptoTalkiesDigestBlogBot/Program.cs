@@ -1,9 +1,3 @@
-﻿using Firebase.Database;
-using Firebase.Database.Query;
-using Google.Apis.Auth.OAuth2;
-using Google.Apis.Blogger.v3;
-using Google.Apis.Blogger.v3.Data;
-using Google.Apis.Services;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -13,6 +7,11 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
+using Firebase.Database;
+using Google.Apis.Auth.OAuth2;
+using Google.Apis.Blogger.v3;
+using Google.Apis.Blogger.v3.Data;
+using Google.Apis.Services;
 
 namespace CryptoTalkiesDigestBlogBot
 {
@@ -35,30 +34,30 @@ namespace CryptoTalkiesDigestBlogBot
         FirebaseClient firebaseDailyNewsEvent = new FirebaseClient("https://cryptotalkiesblog-default-rtdb.firebaseio.com/");
 
         static readonly HttpClient httpClient = new HttpClient();
-        static readonly string OPENAI_API_KEY = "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"; // Replace with your OpenAI Key
+        static readonly string OPENAI_API_KEY = AppSecrets.Get("OPENAI_API_KEY_2"); // Replace with your OpenAI Key
 
-        static void Main(string[] args)
+        static async Task Main(string[] args)
         {
             Program prg = new Program();
-            List<string> getCryptoNews = GetNewsTweetfromFirebaseAsync();
+            List<string> getCryptoNews = await GetNewsTweetfromFirebaseAsync();
 
             // ------------------ Dynamic Title & Formatted Content ------------------
             string rawDescription = getCryptoNews[1];
-            string dynamicTitle = GenerateDynamicTitleAsync(rawDescription).Result;
+            string dynamicTitle = await GenerateDynamicTitleAsync(rawDescription);
             dynamicTitle = dynamicTitle.Trim('"');
 
-            string formattedContent = GenerateDynamicDescriptionAsync(rawDescription).Result;
+            string formattedContent = await GenerateDynamicDescriptionAsync(rawDescription);
 
-            string clientId = "280293091039-opcuarjj52k9r41469bi7mcrhbtfv63f.apps.googleusercontent.com";
-            string clientSecret = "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";
+            string clientId = AppSecrets.Get("GOOGLE_OAUTH_CLIENT_ID");
+            string clientSecret = AppSecrets.Get("GOOGLE_OAUTH_CLIENT_SECRET");
             string blogId = "7333101496954814462";
 
             // --------------- Generate Image & SEO Tags dynamically ----------------
-            string imageUrl = EnhanceMediumContentImage(dynamicTitle).Result;
-            List<string> seoTags = GetTrendingSEOTagsAsync(getCryptoNews[0] + " " + rawDescription).Result;
+            string imageUrl = await EnhanceMediumContentImage(dynamicTitle);
+            List<string> seoTags = await GetTrendingSEOTagsAsync(getCryptoNews[0] + " " + rawDescription);
 
             // ------------------ Blogger Authentication -----------------
-            UserCredential credential = GetCredential(clientId, clientSecret);
+            UserCredential credential = await GetCredential(clientId, clientSecret);
             BloggerService service = new BloggerService(new BaseClientService.Initializer()
             {
                 HttpClientInitializer = credential,
@@ -97,12 +96,12 @@ namespace CryptoTalkiesDigestBlogBot
             }
 
             // ------------------ Save to Firestore (cryptotalkies.net) -----------------
-            WriteToFirestoreAsync(dynamicTitle, formattedContent, imageUrl, seoTags).Wait();
+            await WriteToFirestoreAsync(dynamicTitle, formattedContent, imageUrl, seoTags);
         }
 
-        static UserCredential GetCredential(string clientId, string clientSecret)
+        static async Task<UserCredential> GetCredential(string clientId, string clientSecret)
         {
-            return GoogleWebAuthorizationBroker.AuthorizeAsync(
+            return await GoogleWebAuthorizationBroker.AuthorizeAsync(
                 new ClientSecrets
                 {
                     ClientId = clientId,
@@ -112,7 +111,7 @@ namespace CryptoTalkiesDigestBlogBot
                 "user",
                 System.Threading.CancellationToken.None,
                 new Google.Apis.Util.Store.FileDataStore("Blogger.PostExample.Auth.Store")
-            ).Result;
+            );
         }
 
 
@@ -143,7 +142,7 @@ namespace CryptoTalkiesDigestBlogBot
                 };
 
                 var content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
-                var response = await httpClient.PostAsync("https://api.openai.com/v1/chat/completions", content);
+                using var response = await httpClient.PostAsync("https://api.openai.com/v1/chat/completions", content);
                 response.EnsureSuccessStatusCode();
 
                 string json = await response.Content.ReadAsStringAsync();
@@ -199,7 +198,7 @@ namespace CryptoTalkiesDigestBlogBot
                 };
 
                 var content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
-                var response = await httpClient.PostAsync("https://api.openai.com/v1/chat/completions", content);
+                using var response = await httpClient.PostAsync("https://api.openai.com/v1/chat/completions", content);
                 response.EnsureSuccessStatusCode();
 
                 string json = await response.Content.ReadAsStringAsync();
@@ -224,10 +223,10 @@ namespace CryptoTalkiesDigestBlogBot
         }
 
 
-        private static List<string> GetNewsTweetfromFirebaseAsync()
+        private static async Task<List<string>> GetNewsTweetfromFirebaseAsync()
         {
             Program prg = new Program();
-            List<Datum> ar = prg.GetTodayNewsAnalysis().Result;
+            List<Datum> ar = await prg.GetTodayNewsAnalysis();
 
             string title = ar[0].headline;
             string description = ar[0].text;
@@ -261,7 +260,7 @@ namespace CryptoTalkiesDigestBlogBot
         static async Task<string> EnhanceMediumContentImage(string prompt)
         {
             const string fallbackUrl = "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=1024&h=1024&fit=crop&q=80";
-            const string mediumToken = "2579ffb241a6a3cb058aa403bfe77f9fc0c1287232f0a312ef13e95411022afb2";
+            string mediumToken = AppSecrets.Get("MEDIUM_INTEGRATION_TOKEN");
             string tempFile = Path.Combine(Path.GetTempPath(), $"digest_img_{Guid.NewGuid():N}.png");
 
             try
@@ -280,7 +279,7 @@ namespace CryptoTalkiesDigestBlogBot
                 };
 
                 var content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
-                var response = await httpClient.PostAsync("https://api.openai.com/v1/images/generations", content);
+                using var response = await httpClient.PostAsync("https://api.openai.com/v1/images/generations", content);
                 response.EnsureSuccessStatusCode();
 
                 string responseBody = await response.Content.ReadAsStringAsync();
@@ -314,13 +313,13 @@ namespace CryptoTalkiesDigestBlogBot
 
                 using (var uploadClient = new HttpClient())
                 {
-                    var uploadRequest = new HttpRequestMessage(HttpMethod.Post, "https://api.medium.com/v1/images");
+                    using var uploadRequest = new HttpRequestMessage(HttpMethod.Post, "https://api.medium.com/v1/images");
                     uploadRequest.Headers.Add("Authorization", $"Bearer {mediumToken}");
                     uploadRequest.Headers.Add("Accept", "application/json");
                     uploadRequest.Content = new ByteArrayContent(body);
                     uploadRequest.Content.Headers.TryAddWithoutValidation("Content-Type", $"multipart/form-data; boundary={boundary}");
 
-                    var uploadResponse = await uploadClient.SendAsync(uploadRequest);
+                    using var uploadResponse = await uploadClient.SendAsync(uploadRequest);
                     string uploadBody = await uploadResponse.Content.ReadAsStringAsync();
                     Console.WriteLine("Medium upload response: " + uploadBody);
                     uploadResponse.EnsureSuccessStatusCode();
@@ -349,7 +348,7 @@ namespace CryptoTalkiesDigestBlogBot
         static async Task WriteToFirestoreAsync(string title, string content, string imageUrl, List<string> tags)
         {
             const string projectId = "cryptotalkies-b49a9";
-            const string apiKey = "AIzaSyA8xmCExGKaPACkJA2jUaNfvNQiZ3T1r5Q";
+            string apiKey = AppSecrets.Get("GOOGLE_API_KEY");
 
             try
             {
@@ -380,7 +379,7 @@ namespace CryptoTalkiesDigestBlogBot
                 using (var client = new HttpClient())
                 {
                     var requestContent = new StringContent(docJson, Encoding.UTF8, "application/json");
-                    var response = await client.PostAsync(url, requestContent);
+                    using var response = await client.PostAsync(url, requestContent);
                     string body = await response.Content.ReadAsStringAsync();
 
                     if (response.IsSuccessStatusCode)
@@ -420,7 +419,7 @@ namespace CryptoTalkiesDigestBlogBot
                 };
 
                 var contentBody = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
-                var response = await httpClient.PostAsync("https://api.openai.com/v1/chat/completions", contentBody);
+                using var response = await httpClient.PostAsync("https://api.openai.com/v1/chat/completions", contentBody);
                 response.EnsureSuccessStatusCode();
 
                 string json = await response.Content.ReadAsStringAsync();

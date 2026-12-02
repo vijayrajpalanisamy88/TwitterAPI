@@ -1,12 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Net.Http;
+using System;
 using System.Net;
+using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
-using System.Web.Script.Serialization;
 using Newtonsoft.Json;
 
 namespace DexCoinListing
@@ -18,19 +14,18 @@ namespace DexCoinListing
     }
     internal class Program
     {
-        private readonly HttpClient _client;
-        static void Main(string[] args)
+        static async Task Main(string[] args)
         {
-            string GetDexCoin = GetDexCoinListing();
+            string GetDexCoin = await GetDexCoinListing();
 
         }
 
-        private static string GetDexCoinListing()
+        private static async Task<string> GetDexCoinListing()
         {
 
             // You need to set your own keys and screen name
-            var oAuthConsumerKey = "rbqttQGbizMzxoCmTtLNydDCx";
-            var oAuthConsumerSecret = "aFLaySbuNrWmnWvLn9InICo67diYMI9qDE82ZOD8OqMWrvmmAA";
+            var oAuthConsumerKey = AppSecrets.Get("TWITTER_CONSUMER_KEY_3");
+            var oAuthConsumerSecret = AppSecrets.Get("TWITTER_CONSUMER_SECRET_3");
             var oAuthUrl = "https://api.twitter.com/oauth2/token";
             var screenname = "aScreenName";
 
@@ -44,29 +39,25 @@ namespace DexCoinListing
 
             var postBody = "grant_type=client_credentials";
 
-            HttpWebRequest authRequest = (HttpWebRequest)WebRequest.Create(oAuthUrl);
-            authRequest.Headers.Add("Authorization", authHeader);
-            authRequest.Method = "POST";
-            authRequest.ContentType = "application/x-www-form-urlencoded;charset=UTF-8";
-            authRequest.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
-
-            using (Stream stream = authRequest.GetRequestStream())
+            using var handler = new HttpClientHandler
             {
-                byte[] content = ASCIIEncoding.ASCII.GetBytes(postBody);
-                stream.Write(content, 0, content.Length);
-            }
+                AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate
+            };
+            using var client = new HttpClient(handler);
 
-            authRequest.Headers.Add("Accept-Encoding", "gzip");
-
-            WebResponse authResponse = authRequest.GetResponse();
-            // deserialize into an object
             TwitAuthenticateResponse twitAuthResponse;
-            using (authResponse)
+            using (var authRequest = new HttpRequestMessage(HttpMethod.Post, oAuthUrl))
             {
-                using (var reader = new StreamReader(authResponse.GetResponseStream()))
+                authRequest.Headers.TryAddWithoutValidation("Authorization", authHeader);
+                byte[] content = ASCIIEncoding.ASCII.GetBytes(postBody);
+                authRequest.Content = new ByteArrayContent(content);
+                authRequest.Content.Headers.TryAddWithoutValidation("Content-Type", "application/x-www-form-urlencoded;charset=UTF-8");
+
+                using (var authResponse = await client.SendAsync(authRequest))
                 {
-                    JavaScriptSerializer js = new JavaScriptSerializer();
-                    var objectText = reader.ReadToEnd();
+                    authResponse.EnsureSuccessStatusCode();
+                    // deserialize into an object
+                    var objectText = await authResponse.Content.ReadAsStringAsync();
                     twitAuthResponse = JsonConvert.DeserializeObject<TwitAuthenticateResponse>(objectText);
                 }
             }
@@ -76,17 +67,15 @@ namespace DexCoinListing
             // Do the timeline
             var timelineFormat = "https://api.twitter.com/1.1/statuses/user_timeline.json?screen_name=coinlistings&include_rts=1&exclude_replies=1&count=1";
             var timelineUrl = string.Format(timelineFormat, screenname);
-            HttpWebRequest timeLineRequest = (HttpWebRequest)WebRequest.Create(timelineUrl);
             var timelineHeaderFormat = "{0} {1}";
-            timeLineRequest.Headers.Add("Authorization", string.Format(timelineHeaderFormat, twitAuthResponse.token_type, twitAuthResponse.access_token));
-            timeLineRequest.Method = "Get";
-            WebResponse timeLineResponse = timeLineRequest.GetResponse();
             var timeLineJson = string.Empty;
-            using (timeLineResponse)
+            using (var timeLineRequest = new HttpRequestMessage(HttpMethod.Get, timelineUrl))
             {
-                using (var reader = new StreamReader(timeLineResponse.GetResponseStream()))
+                timeLineRequest.Headers.TryAddWithoutValidation("Authorization", string.Format(timelineHeaderFormat, twitAuthResponse.token_type, twitAuthResponse.access_token));
+                using (var timeLineResponse = await client.SendAsync(timeLineRequest))
                 {
-                    timeLineJson = reader.ReadToEnd();
+                    timeLineResponse.EnsureSuccessStatusCode();
+                    timeLineJson = await timeLineResponse.Content.ReadAsStringAsync();
                 }
             }
             return timeLineJson.ToString();

@@ -1,10 +1,8 @@
-﻿using System;
+using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
-using System.Drawing.Imaging;
-using System.Drawing.Text;
 using System.IO;
-using System.Collections.Generic;
 using Tesseract;
 
 class Program
@@ -60,7 +58,7 @@ class Program
                     using (var brush = new SolidBrush(emojiColor))
                     {
                         RectangleF emojiRect = new RectangleF(0, 1920 - emojiSpace, 1080, emojiSpace);
-                        StringFormat format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+                        using StringFormat format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
                         g.DrawString(emoji, font, brush, emojiRect, format);
                     }
 
@@ -148,7 +146,7 @@ class Program
 
     static void RunFFmpeg(string ffmpegPath, string arguments, string tag)
     {
-        var process = new Process
+        using var process = new Process
         {
             StartInfo = new ProcessStartInfo
             {

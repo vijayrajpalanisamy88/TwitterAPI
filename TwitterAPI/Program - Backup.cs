@@ -40,10 +40,10 @@ namespace GlobalMarketNewsPostTweet
 
     class Program
     {
-        private static string customer_key = "EqZf9rbTkBNTzkZk4lTuxL6wC";
-        private static string customer_key_secret = "31ZyfJidofvYx6It5uTiB6yVmI4el0HOfNQPyCd6KwMTT7ksGv";
-        private static string access_key = "1492936001127215104-tbyKJdlz9RWJajwW6g6R1Eo5IW8Pwu";
-        private static string access_key_secret = "nexmqSd03PW6I8qDzdSXEloUhJFJK4Zc241HOmGn1fi5N";
+        private static string customer_key = AppSecrets.Get("TWITTER_CONSUMER_KEY_2");
+        private static string customer_key_secret = AppSecrets.Get("TWITTER_CONSUMER_SECRET_2");
+        private static string access_key = AppSecrets.Get("TWITTER_ACCESS_TOKEN_2");
+        private static string access_key_secret = AppSecrets.Get("TWITTER_ACCESS_TOKEN_SECRET_2");
 
         private static TwitterService service = new TwitterService(customer_key, customer_key_secret, access_key, access_key_secret);
 
@@ -63,10 +63,10 @@ namespace GlobalMarketNewsPostTweet
                 List<string> GetNewsTweet = GetNewsTweetfromFirebaseAsync();
 
 
-                var consumerKey = "EqZf9rbTkBNTzkZk4lTuxL6wC";
-                var consumerSecret = "31ZyfJidofvYx6It5uTiB6yVmI4el0HOfNQPyCd6KwMTT7ksGv";
-                var token = "1492936001127215104-tbyKJdlz9RWJajwW6g6R1Eo5IW8Pwu";
-                var tokenSecret = "nexmqSd03PW6I8qDzdSXEloUhJFJK4Zc241HOmGn1fi5N";
+                var consumerKey = AppSecrets.Get("TWITTER_CONSUMER_KEY_2");
+                var consumerSecret = AppSecrets.Get("TWITTER_CONSUMER_SECRET_2");
+                var token = AppSecrets.Get("TWITTER_ACCESS_TOKEN_2");
+                var tokenSecret = AppSecrets.Get("TWITTER_ACCESS_TOKEN_SECRET_2");
                 var timestamp = GetTimestampInSeconds();
                 var nonce = GenerateNonce();
                 List<string> tweetText = GetNewsTweetfromFirebaseAsync();
@@ -224,7 +224,7 @@ namespace GlobalMarketNewsPostTweet
             {
                 try
                 {
-                    var apiKey = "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";
+                    var apiKey = AppSecrets.Get("OPENAI_API_KEY");
                     var apiUrl = "https://api.openai.com/v1/completions";
 
                     var requestData = new

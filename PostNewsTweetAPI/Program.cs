@@ -1,38 +1,23 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
-using FirebaseHelper;
-using RestSharp;
-using System.Threading.Tasks;
-using static System.Net.Mime.MediaTypeNames;
-using System.Net.Http;
-using TweetSharp.Model;
-using OAuth;
-using System.Net;
-using System.IO;
-using Tweetinvi;
-using Tweetinvi.Models;
-using System.Text;
-using System.Security.Policy;
-using System.Security.Cryptography;
 using System.Linq;
-using HttpMethod = System.Net.Http.HttpMethod;
-using Tweetinvi.Core.Models.TwitterEntities;
-using Tweetinvi.Core.Models;
-using Tweetinvi.Models.Entities;
+using System.Net.Http;
 using System.Net.Http.Headers;
-using Hammock;
-using RestClient = RestSharp.RestClient;
-using RestRequest = RestSharp.RestRequest;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading.Tasks;
+using FirebaseHelper;
+using HttpMethod = System.Net.Http.HttpMethod;
 
 namespace PostNewsTweetAPI
 {
     class Program
     {
-        private static List<string> GetNewsTweetfromFirebaseAsync()
+        private static async Task<List<string>> GetNewsTweetfromFirebaseAsync()
         {
             List<Article> ar = new List<Article>();
             FirebaseHelper.FirebaseHelper fh = new FirebaseHelper.FirebaseHelper();
-            ar = (List<Article>)fh.GetAllNews().Result;
+            ar = await fh.GetAllNews();
             string newTitle = ar[0].Title;
 
             string newcontent = ar[0].Content;
@@ -83,13 +68,13 @@ namespace PostNewsTweetAPI
         static async Task Main(string[] args)
         {
 
-            var consumerKey = "EqZf9rbTkBNTzkZk4lTuxL6wC";
-            var consumerSecret = "31ZyfJidofvYx6It5uTiB6yVmI4el0HOfNQPyCd6KwMTT7ksGv";
-            var token = "1492936001127215104-tbyKJdlz9RWJajwW6g6R1Eo5IW8Pwu";
-            var tokenSecret = "nexmqSd03PW6I8qDzdSXEloUhJFJK4Zc241HOmGn1fi5N";
+            var consumerKey = AppSecrets.Get("TWITTER_CONSUMER_KEY_2");
+            var consumerSecret = AppSecrets.Get("TWITTER_CONSUMER_SECRET_2");
+            var token = AppSecrets.Get("TWITTER_ACCESS_TOKEN_2");
+            var tokenSecret = AppSecrets.Get("TWITTER_ACCESS_TOKEN_SECRET_2");
             string timestamp = GetTimestampInSeconds();
             string nonce = GenerateNonce();
-            List<string> tweetText = GetNewsTweetfromFirebaseAsync();
+            List<string> tweetText = await GetNewsTweetfromFirebaseAsync();
             string imageUrl = tweetText[1]; // Replace with the actual URL of the image
                                             // await postTweetAsync(tweetText[0], imageUrl);
             string baseString = $"oauth_consumer_key={Uri.EscapeDataString(consumerKey)}&" +
@@ -118,7 +103,7 @@ namespace PostNewsTweetAPI
             using (var httpClient = new HttpClient())
             {
                 // Construct the tweet content and image
-                MultipartFormDataContent content = new MultipartFormDataContent();
+                using MultipartFormDataContent content = new MultipartFormDataContent();
                 var imageBytes = await httpClient.GetByteArrayAsync(imageUrl);
                 ByteArrayContent imageContent = new ByteArrayContent(imageBytes);
                 imageContent.Headers.ContentType = new MediaTypeHeaderValue("image/jpeg");
@@ -129,7 +114,7 @@ namespace PostNewsTweetAPI
                 httpClient.DefaultRequestHeaders.Add("Authorization", authorizationHeader);
 
                 // Send the request
-                HttpResponseMessage response = await httpClient.PostAsync("https://api.twitter.com/1.1/statuses/update_with_media.json", content);
+                using HttpResponseMessage response = await httpClient.PostAsync("https://api.twitter.com/1.1/statuses/update_with_media.json", content);
 
                 // Check response status and read response content
                 if (response.IsSuccessStatusCode)
@@ -146,17 +131,17 @@ namespace PostNewsTweetAPI
         }
         static async Task MainTAsync()
         {
-           
-            var consumerKey = "EqZf9rbTkBNTzkZk4lTuxL6wC";
-            var consumerSecret = "31ZyfJidofvYx6It5uTiB6yVmI4el0HOfNQPyCd6KwMTT7ksGv";
-            var token = "1492936001127215104-tbyKJdlz9RWJajwW6g6R1Eo5IW8Pwu";
-            var tokenSecret = "nexmqSd03PW6I8qDzdSXEloUhJFJK4Zc241HOmGn1fi5N";
+
+            var consumerKey = AppSecrets.Get("TWITTER_CONSUMER_KEY_2");
+            var consumerSecret = AppSecrets.Get("TWITTER_CONSUMER_SECRET_2");
+            var token = AppSecrets.Get("TWITTER_ACCESS_TOKEN_2");
+            var tokenSecret = AppSecrets.Get("TWITTER_ACCESS_TOKEN_SECRET_2");
 
             string timestamp = GetTimestampInSeconds();
             string nonce = GenerateNonce();
-            List<string> tweetText = GetNewsTweetfromFirebaseAsync();
+            List<string> tweetText = await GetNewsTweetfromFirebaseAsync();
             string imageUrl = tweetText[1]; // Replace with the actual URL of the image
-           // await postTweetAsync(tweetText[0], imageUrl);
+                                            // await postTweetAsync(tweetText[0], imageUrl);
             string baseString = $"oauth_consumer_key={Uri.EscapeDataString(consumerKey)}&" +
                                 $"oauth_nonce={Uri.EscapeDataString(nonce)}&" +
                                 $"oauth_signature_method=HMAC-SHA1&" +
@@ -179,11 +164,11 @@ namespace PostNewsTweetAPI
 
             Console.WriteLine(authorizationHeader);
 
-           // Create the HTTP client
+            // Create the HTTP client
             using (var httpClient = new HttpClient())
             {
                 // Construct the tweet content and image
-                MultipartFormDataContent content = new MultipartFormDataContent();
+                using MultipartFormDataContent content = new MultipartFormDataContent();
                 var imageBytes = await httpClient.GetByteArrayAsync(imageUrl);
                 ByteArrayContent imageContent = new ByteArrayContent(imageBytes);
                 imageContent.Headers.ContentType = new MediaTypeHeaderValue("image/jpeg");
@@ -194,7 +179,7 @@ namespace PostNewsTweetAPI
                 httpClient.DefaultRequestHeaders.Add("Authorization", authorizationHeader);
 
                 // Send the request
-                HttpResponseMessage response = await httpClient.PostAsync("https://api.twitter.com/1.1/statuses/update_with_media.json", content);
+                using HttpResponseMessage response = await httpClient.PostAsync("https://api.twitter.com/1.1/statuses/update_with_media.json", content);
 
                 // Check response status and read response content
                 if (response.IsSuccessStatusCode)
@@ -227,13 +212,13 @@ namespace PostNewsTweetAPI
             return nonce;
         }
 
-        static string GetTimestampInSeconds()                   
+        static string GetTimestampInSeconds()
         {
             var timestamp = DateTimeOffset.Now.ToUnixTimeSeconds();
             return timestamp.ToString();
         }
 
-        static async Task postTweetAsync(string text,string img)
+        static async Task postTweetAsync(string text, string img)
         {
             // No more boilerplate needed with top level statements (https://docs.microsoft.com/en-us/dotnet/core/tutorials/top-level-templates)
             //var client = new HttpClient();
@@ -249,7 +234,7 @@ namespace PostNewsTweetAPI
 
             using (var httpClient = new HttpClient())
             {
-                var req = new HttpRequestMessage(HttpMethod.Post, "https://api.twitter.com/1.1/statuses/update_with_media.json");
+                using var req = new HttpRequestMessage(HttpMethod.Post, "https://api.twitter.com/1.1/statuses/update_with_media.json");
                 req.Headers.Add("Authorization", "OAuth oauth_consumer_key=\"EqZf9rbTkBNTzkZk4lTuxL6wC\",oauth_token=\"1492936001127215104-tbyKJdlz9RWJajwW6g6R1Eo5IW8Pwu\",oauth_signature_method=\"HMAC-SHA1\",oauth_timestamp=\"1692564136\",oauth_nonce=\"39aMJg5KteD\",oauth_version=\"1.0\",oauth_signature=\"4Y5%2BUSYwk1yFxOF0uTZsjPCrS8A%3D\"");
                 req.Headers.Add("Cookie", "guest_id=v1%3A168780301040205911");
 
@@ -264,7 +249,7 @@ namespace PostNewsTweetAPI
 
                 req.Content = cont;
 
-                var resp = await httpClient.SendAsync(req);
+                using var resp = await httpClient.SendAsync(req);
 
                 if (resp.IsSuccessStatusCode)
                 {

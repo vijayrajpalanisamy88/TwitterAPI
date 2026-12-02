@@ -1,33 +1,23 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
-using System.Dynamic;
-using System.IO;
-using System.Linq;
-using System.Net;
-using System.Net.WebSockets;
-using System.Net.Http;
-using System.Text;
-using System.Threading.Tasks;
-using Facebook;
-using FirebaseHelper;
-using Newtonsoft.Json.Linq;
-//using static Google.Apis.Requests.BatchRequest;
-using Newtonsoft.Json;
 using System.IdentityModel.Tokens.Jwt;
-using static System.Windows.Forms.LinkLabel;
+using System.Net.Http;
+using System.Threading.Tasks;
+using FirebaseHelper;
+//using static Google.Apis.Requests.BatchRequest;
 
 namespace FacebookPostBOT
 {
     internal class Program
     {
 
-        private static List<string> GetNewsTweetfromFirebaseAsync()
+        private static async Task<List<string>> GetNewsTweetfromFirebaseAsync()
         {
 
 
             List<Article> ar = new List<Article>();
             FirebaseHelper.FirebaseHelper fh = new FirebaseHelper.FirebaseHelper();
-            ar = (List<Article>)fh.GetAllNews().Result;
+            ar = await fh.GetAllNews();
             string newTitle = ar[0].Title;
 
             string newcontent = ar[0].Content;
@@ -87,8 +77,8 @@ namespace FacebookPostBOT
         //    List<string> GetFacebookinput = GetNewsTweetfromFirebaseAsync();
 
         //    string appId = "604087048211426";
-        //    string appSecret = "32d570b855bdc5f1e9f96958dd929f90";
-        //    string refreshToken = "EAAIlafnsCZBIBO11yLIvmnpAR4K9Mrm9ScB3X2jVWZBgMAdsjvvZBvnRqvZAcuFu2u4s3bkHe1bYSfXS9wh5M8DpoBbMZC4OeBg4gu0FBZAMO1mqcBSfEBRsQXfHVttJWKtPPMq9hArOWx8HKlXuB32dHzZBfu3FxRlXNuGZC8tXia9EEQoZBrxSFR2mf95mYsM9mD2SbNkOZAKW6pbZCTESgZDZD";
+        //    string appSecret = "REDACTED";
+        //    string refreshToken = "REDACTED";
 
         //    var fbClient = new FacebookClient();
 
@@ -131,9 +121,9 @@ namespace FacebookPostBOT
         //    Console.ReadLine();
 
         //    //string appId = "604087048211426";  2904448609850652 
-        //    //string appSecret = "32d570b855bdc5f1e9f96958dd929f90";
+        //    //string appSecret = "REDACTED";
         //    //string pageId = "103937712237959";
-        //    //string userAccessToken = "EAAIlafnsCZBIBALTxsOzBZAWYm0HcL142OeaFsedHzFlZCyjWNUbDQA8t9qn8LFJAecK9nQl9NeciSw3yYjs05X73ZB05H5DpoUpZC1eLp9vzoCoH4J465Rwv4lQw0WBYDb6Ev1vNXyiX97dqwGNljhEqgM3X6EjWhRGT6l1ZABUGp1dLq7G1av02DdaveodxySZBaAAnrzqWYeFZAZBO714E60Bdj50AmAqgp7r7gQAbcAZDZD";
+        //    //string userAccessToken = "REDACTED";
 
         //    //bool getVal = IsTokenExpired(userAccessToken);
         //    //string message = GetFacebookinput[0];
@@ -167,8 +157,8 @@ namespace FacebookPostBOT
         static async Task Main(string[] args)
         {
             string pageId = "103937712237959";
-            string pageAccessToken = "EAAEDtsQ2sPsBOZBNpZAdNbKKEEXL9ShNiy25EZALiQJnl5beZC5KW1KW6k5hH4AcnSqq9PIWEEwGc20wh2JlDMorxFHchNR46sdgSO8eudFFUbtq4Nddi1grEHbNG5y2xQ2rTZC4qnxGrFluiv6E0ntnOMzP2Wpsm3VTuxkiHRgFHqrMAFcy5HlogKuGO7S5VxiTFHDuipbWFo3R2";
-        string postMessage = "Smart video calling to fit every family";
+            string pageAccessToken = AppSecrets.Get("FACEBOOK_ACCESS_TOKEN_5");
+            string postMessage = "Smart video calling to fit every family";
             string url = "https://cryptotalkies.net/assets/logo.png";
 
             using (HttpClient client = new HttpClient())
@@ -185,7 +175,7 @@ namespace FacebookPostBOT
             });
 
                 // Send the POST request
-                HttpResponseMessage response = await client.PostAsync(apiUrl, content);
+                using HttpResponseMessage response = await client.PostAsync(apiUrl, content);
 
                 // Handle the response
                 string responseContent = await response.Content.ReadAsStringAsync();
@@ -228,7 +218,7 @@ namespace FacebookPostBOT
         //static void Main(string[] args)
         //{
         //    List<string> GetFacebookinput = GetNewsTweetfromFirebaseAsync();
-        //    string accessToken = "EAACCrhOgZBMoBALXg1s0SQa22EKZBfbpm8hHc1ZB0SZC0oMRbReMddf26bRujlZBfu4ZBJwL8IMtKFZAXumkjjChdRXZBXB0gn8R4zIO3GYeVxkH9owl1RDN1YUS40iECpAH1Mb7VO6UZAEq6lrBPXeao7uZCE7irDBKr9pt5rJHuXdDqDZABpEedq72825UEudYacKnnzfbZC3Dmg0YCy1VO6qDApU5QSsf3Pg4XPu2hdf4MZBmcEri7f8IetA6wSZBtoLK8ZD";
+        //    string accessToken = "REDACTED";
 
         //    var facebookClient = new FacebookClient(accessToken);
 

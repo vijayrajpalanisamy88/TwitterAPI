@@ -1,52 +1,37 @@
-﻿using Firebase.Database;
-using System.Text;
-using System.Threading.Tasks;
-using TweetSharp;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Net.Http;
-using System.Net.Http.Headers;
-using HttpMethod = System.Net.Http.HttpMethod;
-using System.Globalization;
-using Firebase.Database;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using FirebaseHelper;
 using Newtonsoft.Json;
-using System.IO;
-using System.Net;
-using RestSharp;
-using System.Collections;
-using Newtonsoft.Json.Linq;
-using Tweetinvi.Exceptions;
-using Tweetinvi.Core.Models;
 using Tweetinvi;
 using Tweetinvi.Models;
-using Tweetinvi.Client;
-using System.Security.RightsManagement;
-using Tweetinvi.Parameters;
-using System.Security.Cryptography;
-using System.Text.Json;
-using System.Collections.Generic;
-using System;
-using System.Linq;
+using HttpMethod = System.Net.Http.HttpMethod;
 using JsonSerializer = System.Text.Json.JsonSerializer;
-using System.Text.RegularExpressions;
-using System.Web.UI.WebControls;
 
 namespace CoinNewsTweet
 {
 
     class Program
     {
-        private static string customer_key = "3KrYOh8RFxKHdfQGSKG8xQzlk";
-        private static string customer_key_secret = "6biQYZe08inW8zhTZBNZv1xx1LYSAhX3bsHKqBbhMEfOByDsn3";
-        private static string access_key = "1908835727980240896-wH7XEmAzDfJAOpaxcxDDgHC7jeJGkt";
-        private static string access_key_secret = "3eqBMJ9zhgJV13ZMAzxzbXw8QTjGmhpr2PXzxOWw0EJHt";
+        private static string customer_key = AppSecrets.Get("TWITTER_CONSUMER_KEY");
+        private static string customer_key_secret = AppSecrets.Get("TWITTER_CONSUMER_SECRET");
+        private static string access_key = AppSecrets.Get("TWITTER_ACCESS_TOKEN");
+        private static string access_key_secret = AppSecrets.Get("TWITTER_ACCESS_TOKEN_SECRET");
 
 
-        private static List<string> GetCoinNewsTweetfromFirebaseAsync()
+        private static async Task<List<string>> GetCoinNewsTweetfromFirebaseAsync()
         {
             List<string> tweetlist = new List<string>();
             List<CoinNewsData> ar = new List<CoinNewsData>();
             FirebaseHelper.FirebaseHelper fh = new FirebaseHelper.FirebaseHelper();
-            ar = (List<CoinNewsData>)fh.GetAllCoinNews().Result;
+            ar = await fh.GetAllCoinNews();
             string TweetContent = String.Empty;
             if (ar.Count > 0)
             {
@@ -77,10 +62,10 @@ namespace CoinNewsTweet
 
         static async Task Main(string[] args)
         {
-            var consumerKey = "EqZf9rbTkBNTzkZk4lTuxL6wC";
-            var consumerSecret = "31ZyfJidofvYx6It5uTiB6yVmI4el0HOfNQPyCd6KwMTT7ksGv";
-            var token = "1492936001127215104-tbyKJdlz9RWJajwW6g6R1Eo5IW8Pwu";
-            var tokenSecret = "nexmqSd03PW6I8qDzdSXEloUhJFJK4Zc241HOmGn1fi5N";
+            var consumerKey = AppSecrets.Get("TWITTER_CONSUMER_KEY_2");
+            var consumerSecret = AppSecrets.Get("TWITTER_CONSUMER_SECRET_2");
+            var token = AppSecrets.Get("TWITTER_ACCESS_TOKEN_2");
+            var tokenSecret = AppSecrets.Get("TWITTER_ACCESS_TOKEN_SECRET_2");
 
             // Configure the Twitter API credentials
             //Auth.SetUserCredentials(customer_key, customer_key_secret, access_key, access_key_secret);
@@ -90,7 +75,7 @@ namespace CoinNewsTweet
 
             string timestamp = GetTimestampInSeconds();
             string nonce = GenerateNonce();
-            List<string> tweetText = GetCoinNewsTweetfromFirebaseAsync();
+            List<string> tweetText = await GetCoinNewsTweetfromFirebaseAsync();
             string imageUrl = tweetText[1]; // Replace with the actual URL of the image
 
             string d = await EnhanceTweetContent(tweetText[0]);
@@ -124,20 +109,20 @@ namespace CoinNewsTweet
             // Create the HTTP client and request
             using (var client1 = new HttpClient())
             {
-                var request = new HttpRequestMessage(System.Net.Http.HttpMethod.Post, "https://api.twitter.com/2/tweets");
+                using var request = new HttpRequestMessage(System.Net.Http.HttpMethod.Post, "https://api.twitter.com/2/tweets");
                 request.Headers.Add("Authorization", authorizationHeader);
                 var content = new StringContent($"{{\"text\": \"{jsonTweet}\"}}", Encoding.UTF8, "application/json");
 
                 request.Content = content;
 
                 // Send the request and handle the response
-                var response = client1.SendAsync(request).Result;
+                using var response = await client1.SendAsync(request);
                 var responseContent = await response.Content.ReadAsStringAsync();
                 var errorObject = JsonConvert.DeserializeObject<dynamic>(responseContent);
                 Console.WriteLine(errorObject);
 
                 response.EnsureSuccessStatusCode();
-                Console.WriteLine(response.Content.ReadAsStringAsync().Result);
+                Console.WriteLine(await response.Content.ReadAsStringAsync());
             }
             //  await PostNewTweet(GetNewsTweet[0]);
             await Task.Delay(5000);
@@ -146,12 +131,12 @@ namespace CoinNewsTweet
 
         public string requestData(string url)
         {
-            HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
-            HttpWebResponse resp = (HttpWebResponse)req.GetResponse();
+            using var client = new HttpClient();
+            using var resp = client.Send(new HttpRequestMessage(HttpMethod.Get, url));
+            resp.EnsureSuccessStatusCode();
 
-            StreamReader sr = new StreamReader(resp.GetResponseStream());
+            using var sr = new StreamReader(resp.Content.ReadAsStream());
             string results = sr.ReadToEnd();
-            sr.Close();
 
             return results;
         }
@@ -184,7 +169,7 @@ namespace CoinNewsTweet
             {
                 try
                 {
-                    var apiKey = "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";
+                    var apiKey = AppSecrets.Get("OPENAI_API_KEY");
                     var apiUrl = "https://api.openai.com/v1/completions";
 
                     var requestData = new
@@ -199,7 +184,7 @@ namespace CoinNewsTweet
     "Don't create content like paragraph format; please create nice bullet points and use an easy readable format with more spaces and next lines for easy topics. Use professional emojis only:\n\n" +
     tweetContent + "\n\n" +
     "Don't forget to tag @Crypto_talkies in the tweet!"),
-                    temperature = 0.9,
+                        temperature = 0.9,
                         max_tokens = 2500,
                         model = "gpt-3.5-turbo-instruct"
                     };
@@ -214,11 +199,11 @@ namespace CoinNewsTweet
                     var jsonResponse = await response.Content.ReadAsStringAsync();
                     dynamic responseData = JsonSerializer.Deserialize<dynamic>(jsonResponse);
 
-                    JsonDocument jsonDocument = JsonDocument.Parse(jsonResponse);
+                    using JsonDocument jsonDocument = JsonDocument.Parse(jsonResponse);
                     JsonElement root = jsonDocument.RootElement;
 
                     string generatedText = root.GetProperty("choices")[0].GetProperty("text").ToString();
-                    generatedText = generatedText.Replace("\"","");
+                    generatedText = generatedText.Replace("\"", "");
                     generatedText = generatedText.Replace("\n", "");
                     // Extract and return the generated text from the response
                     return generatedText;

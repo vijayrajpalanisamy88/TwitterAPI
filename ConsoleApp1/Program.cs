@@ -1,23 +1,26 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
-using FirebaseHelper;
+using System.Net.Http;
+using System.Threading.Tasks;
 
 namespace ConsoleApp1
 {
     internal class Program
     {
-        static void Main(string[] args)
+        private static readonly HttpClient httpClient = new HttpClient();
+
+        static async Task Main(string[] args)
         {
             try
             {
                 // Fetch articles from Firebase
                 FirebaseHelper.FirebaseHelper fh = new FirebaseHelper.FirebaseHelper();
                 List<Article> getAllNews = new List<Article>();
-                var firebaseArticles = (List<FirebaseHelper.Article>)fh.GetAllNews().Result;
+                var firebaseArticles = (List<FirebaseHelper.Article>)await fh.GetAllNews();
 
                 foreach (var firebaseArticle in firebaseArticles)
                 {
@@ -54,7 +57,7 @@ namespace ConsoleApp1
                 foreach (Article article in articlesToUse)
                 {
                     string imagePath = Path.Combine(imagesDirectory, $"image_{imageIndex++}.png");
-                    GenerateImage(article, imagePath);
+                    await GenerateImage(article, imagePath);
                 }
 
                 // Create video with FFmpeg
@@ -77,7 +80,7 @@ namespace ConsoleApp1
         /// <summary>
         /// Generates an image with a headline and description. The headline auto-scales, and the description wraps and starts immediately after the headline.
         /// </summary>
-        static void GenerateImage(Article article, string outputPath)
+        static async Task GenerateImage(Article article, string outputPath)
         {
             int width = 1920; // HD resolution
             int height = 1080;
@@ -97,14 +100,11 @@ namespace ConsoleApp1
                 {
                     try
                     {
-                        using (var webClient = new System.Net.WebClient())
+                        byte[] imageBytes = await httpClient.GetByteArrayAsync(article.Url);
+                        using (var stream = new MemoryStream(imageBytes))
+                        using (var articleImage = Image.FromStream(stream))
                         {
-                            byte[] imageBytes = webClient.DownloadData(article.Url);
-                            using (var stream = new MemoryStream(imageBytes))
-                            using (var articleImage = Image.FromStream(stream))
-                            {
-                                graphics.DrawImage(articleImage, 0, 0, width, height);
-                            }
+                            graphics.DrawImage(articleImage, 0, 0, width, height);
                         }
                     }
                     catch
@@ -151,7 +151,7 @@ namespace ConsoleApp1
                     lines.Add(currentLine);
                     currentLine = word;
 
-                    if (lines.Count >= maxLines )
+                    if (lines.Count >= maxLines)
                         break; // Stop when maxLines are reached
                 }
                 else
@@ -250,7 +250,7 @@ namespace ConsoleApp1
         }
 
 
-       
+
 
         /// <summary>
         /// Draws text with word wrapping within a rectangle.
@@ -274,7 +274,7 @@ namespace ConsoleApp1
                 SizeF textSize = graphics.MeasureString(testLine, font, (int)rect.Width);
 
                 if (textSize.Width > 550)
-                {               
+                {
                     graphics.DrawString(line, font, brush, new RectangleF(rect.X, y, rect.Width, textSize.Height), format);
                     line = word;
                     y += textSize.Height;

@@ -1,17 +1,10 @@
-﻿using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
-using RestSharp;
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Net.Http;
-using System.Net.Mail;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
-using Renci.SshNet;
-using System.Net.Http.Headers;
 using ClosedXML.Excel;
 
 namespace MediumPostCryptoQuestions
@@ -32,9 +25,9 @@ namespace MediumPostCryptoQuestions
 
                 //while (!worksheet.Row(1).IsEmpty())
                 //{
-                    var question = worksheet.Cell("A1").GetString(); // Get question from the first cell in the row
-                    questions.Add(question); // Add question to the list
-                    worksheet.Row(1).Delete(); // Delete the row after reading
+                var question = worksheet.Cell("A1").GetString(); // Get question from the first cell in the row
+                questions.Add(question); // Add question to the list
+                worksheet.Row(1).Delete(); // Delete the row after reading
                 //}
 
                 workbook.Save(); // Save changes to the file after deletions
@@ -45,15 +38,15 @@ namespace MediumPostCryptoQuestions
                 string mediumText = questions[0];
 
 
-               string getText = await EnhanceMediumContent(mediumText);
-               string imgURL = await EnhanceMediumContentImage(mediumText);
+                string getText = await EnhanceMediumContent(mediumText);
+                string imgURL = await EnhanceMediumContentImage(mediumText);
 
 
                 await SendPostRequestAsync(mediumText, getText, imgURL);
             }
             #region Basic Info
             // Your Medium Integration Token
-            // string token = "203e0119e46fee3749c1eba935c048e8c43a8f0d78b9c156f0643854a79cf6b6b";
+            // string token = "REDACTED";
 
             // The content of the post
             //string title = "Your Post Title";
@@ -159,7 +152,7 @@ namespace MediumPostCryptoQuestions
             {
                 try
                 {
-                    var apiKey = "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";
+                    var apiKey = AppSecrets.Get("OPENAI_API_KEY");
                     var apiUrl = "https://api.openai.com/v1/completions";
 
                     var requestData = new
@@ -209,7 +202,7 @@ namespace MediumPostCryptoQuestions
             {
                 try
                 {
-                    var apiKey = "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";
+                    var apiKey = AppSecrets.Get("OPENAI_API_KEY");
                     // OpenAI API endpoint
                     string apiUrl = "https://api.openai.com/v1/images/generations";
 

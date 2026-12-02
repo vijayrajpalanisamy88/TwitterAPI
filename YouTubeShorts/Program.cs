@@ -1,16 +1,12 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.IO;
 using System.Linq;
-using System.Net;
 using System.Net.Http;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Forms;
 using Amazon.Polly;
 using Amazon.Polly.Model;
 using Amazon.Runtime;
@@ -49,7 +45,7 @@ public class ImageDownloader
 {
     private static readonly HttpClient httpClient = new HttpClient();
 
-    public void DownloadImages(List<Article> articles, string downloadPath)
+    public async Task DownloadImages(List<Article> articles, string downloadPath)
     {
         if (!Directory.Exists(downloadPath))
         {
@@ -67,10 +63,8 @@ public class ImageDownloader
                     var localPath = Path.Combine(downloadPath, fileName);
 
                     // Download the image
-                    using (var client = new WebClient())
-                    {
-                        client.DownloadFile(imageUrl, localPath);
-                    }
+                    var imageBytes = await httpClient.GetByteArrayAsync(imageUrl);
+                    await File.WriteAllBytesAsync(localPath, imageBytes);
 
                     // Convert .webp to .jpg if needed
                     if (Path.GetExtension(localPath).Equals(".webp", StringComparison.OrdinalIgnoreCase))
@@ -94,7 +88,7 @@ public class ImageDownloader
         }
     }
 
-    public void DownloadImages(List<CoinNewsData> articles, string downloadPath)
+    public async Task DownloadImages(List<CoinNewsData> articles, string downloadPath)
     {
         if (!Directory.Exists(downloadPath))
         {
@@ -112,10 +106,8 @@ public class ImageDownloader
                     var localPath = Path.Combine(downloadPath, fileName);
 
                     // Download the image
-                    using (var client = new WebClient())
-                    {
-                        client.DownloadFile(imageUrl, localPath);
-                    }
+                    var imageBytes = await httpClient.GetByteArrayAsync(imageUrl);
+                    await File.WriteAllBytesAsync(localPath, imageBytes);
 
                     // Convert .webp to .jpg if needed
                     if (Path.GetExtension(localPath).Equals(".webp", StringComparison.OrdinalIgnoreCase))
@@ -234,10 +226,10 @@ public class Program
 
         string downloadDirectory = "C:\\Users\\HIIII\\Downloads\\CryptoNewsdemo\\DownloadedImages";
         ImageDownloader downloader = new ImageDownloader();
-        
-        
-        downloader.DownloadImages(articles, downloadDirectory);
-        downloader.DownloadImages(CoinNewsarticles, downloadDirectory);
+
+
+        await downloader.DownloadImages(articles, downloadDirectory);
+        await downloader.DownloadImages(CoinNewsarticles, downloadDirectory);
 
         var validArticles = articles
     .Where(a =>
@@ -256,15 +248,15 @@ public class Program
     .ToList();
 
         string background = "C:\\Users\\HIIII\\Downloads\\CryptoNewsdemo\\NewsBackground.jpg";
-        GenerateStyledSlides(validArticles, background);
-        GenerateStyledCoinSlides(validcoinArticles, background);
+        await GenerateStyledSlides(validArticles, background);
+        await GenerateStyledCoinSlides(validcoinArticles, background);
 
 
 
         //GenerateCryptoNewsVideo(articles, CoinNewsarticles,newsarticles);
 
         //GenerateCoinBasedCryptoNewsVideo(CoinNewsarticles);
-        
+
         GenerateCryptoNewsVideo(validArticles, validcoinArticles);
 
 
@@ -384,13 +376,13 @@ public class Program
 
 
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             return ar;
         }
     }
 
-    private static void GenerateStyledCoinSlides(List<CoinNewsData> articles, string backgroundImagePath)
+    private static async Task GenerateStyledCoinSlides(List<CoinNewsData> articles, string backgroundImagePath)
     {
         string slideDirectory = Path.Combine(outputDirectory, "StyledSlides");
         string imageDownloadDirectory = Path.Combine(outputDirectory, "DownloadedImages");
@@ -399,7 +391,7 @@ public class Program
 
         // Download images
         ImageDownloader imageDownloader = new ImageDownloader();
-        imageDownloader.DownloadImages(articles, imageDownloadDirectory);
+        await imageDownloader.DownloadImages(articles, imageDownloadDirectory);
         string imageFileName = string.Empty;
         string imagePath = string.Empty;
 
@@ -485,7 +477,7 @@ public class Program
         }
     }
 
-    private static void GenerateStylednewsSlides(List<Article> articles, string backgroundImagePath)
+    private static async Task GenerateStylednewsSlides(List<Article> articles, string backgroundImagePath)
     {
         string slideDirectory = Path.Combine(outputDirectory, "StyledSlides");
         string imageDownloadDirectory = Path.Combine(outputDirectory, "DownloadedImages");
@@ -494,7 +486,7 @@ public class Program
 
         // Download images
         ImageDownloader imageDownloader = new ImageDownloader();
-        imageDownloader.DownloadImages(articles, imageDownloadDirectory);
+        await imageDownloader.DownloadImages(articles, imageDownloadDirectory);
         string imageFileName = string.Empty;
         string imagePath = string.Empty;
 
@@ -581,7 +573,7 @@ public class Program
     }
 
 
-    private static void GenerateStyledSlides(List<Article> articles, string backgroundImagePath)
+    private static async Task GenerateStyledSlides(List<Article> articles, string backgroundImagePath)
     {
         string slideDirectory = Path.Combine(outputDirectory, "StyledSlides");
         string imageDownloadDirectory = Path.Combine(outputDirectory, "DownloadedImages");
@@ -590,7 +582,7 @@ public class Program
 
         // Download images
         ImageDownloader imageDownloader = new ImageDownloader();
-        imageDownloader.DownloadImages(articles, imageDownloadDirectory);
+        await imageDownloader.DownloadImages(articles, imageDownloadDirectory);
         string imageFileName = string.Empty;
         string imagePath = string.Empty;
 
@@ -630,7 +622,7 @@ public class Program
                     }
 
                 }
-                catch (Exception ex)
+                catch (Exception)
                 { }
                 // Right Section: Description
                 // Right Section: Description Text
@@ -819,7 +811,7 @@ public class Program
         try
         {
             string accessKey = "xxxxxxxxxxxxxxxxxxxxxx";
-            string secretKey = "aiaKW02t15zO5d0/FsMC2EIuS8I6Bbc9yd2RF1bO";
+            string secretKey = AppSecrets.Get("AWS_SECRET_ACCESS_KEY");
             var credentials = new BasicAWSCredentials(accessKey, secretKey);
 
             //string ssmlText = $@"
@@ -881,7 +873,7 @@ public class Program
                 return outputFilePath;
             }
         }
-        catch (Exception ex)
+        catch (Exception)
         {
         }
         return outputFilePath;
@@ -988,7 +980,7 @@ public class Program
                        $"-map \"[vout]\" -map 1:a -y \"{outputPath}\"";
             RunFFmpeg(arguments);
         }
-        catch (Exception ex)
+        catch (Exception)
         { }
 
     }
@@ -1108,8 +1100,8 @@ public class Program
             throw new ArgumentException("No video files provided for concatenation.");
         }
 
-       // string disclaimerVideo = "C:\\Users\\HIIII\\Downloads\\CryptoNewsdemo\\disclaimer.mp4"; // Disclaimer video
-       // string introVideo = "C:\\Users\\HIIII\\Downloads\\CryptoNewsdemo\\BreakingNewsIntro.mp4"; // Disclaimer video
+        // string disclaimerVideo = "C:\\Users\\HIIII\\Downloads\\CryptoNewsdemo\\disclaimer.mp4"; // Disclaimer video
+        // string introVideo = "C:\\Users\\HIIII\\Downloads\\CryptoNewsdemo\\BreakingNewsIntro.mp4"; // Disclaimer video
         string transitionVideo = "C:\\Users\\HIIII\\Downloads\\CryptoNewsdemo\\Subscribe.mp4"; // 1-sec transition
 
         //if (File.Exists(disclaimerVideo))

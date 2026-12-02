@@ -1,6 +1,3 @@
-﻿using Firebase.Database;
-using Firebase.Database.Query;
-using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -8,8 +5,9 @@ using System.Linq;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading.Tasks;
-using System.Xml.Linq;
-using static System.Net.WebRequestMethods;
+using Firebase.Database;
+using Firebase.Database.Query;
+using Newtonsoft.Json;
 using JsonException = System.Text.Json.JsonException;
 
 namespace CryptoTalkiesFirebaseUpdateService
@@ -25,7 +23,7 @@ namespace CryptoTalkiesFirebaseUpdateService
         public string Value { get; set; }
         public string ValueClassification { get; set; }
         public string Timestamp { get; set; }
-       
+
     }
 
     public class Article
@@ -102,7 +100,6 @@ namespace CryptoTalkiesFirebaseUpdateService
 
     public class AllArticle
     {
-        internal object tcolor;
         public int totalmentions { get; set; }
         public int positivementions { get; set; }
         public int negativementions { get; set; }
@@ -247,8 +244,8 @@ namespace CryptoTalkiesFirebaseUpdateService
 
 
             //Events 
-             // await obj.AddCryptoAllEventsDate();
-             // await obj.AddCryptoAllEventsNews();
+            // await obj.AddCryptoAllEventsDate();
+            // await obj.AddCryptoAllEventsNews();
 
         }
 
@@ -256,16 +253,16 @@ namespace CryptoTalkiesFirebaseUpdateService
         public async Task AddCryptoNews()
         {
 
-            string url = "https://cryptonews-api.com/api/v1/category?section=alltickers&items=20&token=g4rircqleh3rs4nmg3phlrtu7en7pnsdmomunhp6&type=article";
+            string url = "https://cryptonews-api.com/api/v1/category?section=alltickers&items=20&token=" + AppSecrets.Get("CRYPTONEWS_API_TOKEN") + "&type=article";
             using (var client = new HttpClient())
             {
                 client.BaseAddress = new Uri(url);
                 //https://api.xxx.com/v1/profile"/"
 
-                HttpResponseMessage response = client.GetAsync("").Result;
+                using HttpResponseMessage response = await client.GetAsync("");
                 if (response.IsSuccessStatusCode)
                 {
-                    var contents = response.Content.ReadAsStringAsync().Result;
+                    var contents = await response.Content.ReadAsStringAsync();
 
                     var Cryptoarti = JsonConvert.DeserializeObject<Root>(contents);
                     foreach (var Topartic in Cryptoarti.data)
@@ -291,7 +288,7 @@ namespace CryptoTalkiesFirebaseUpdateService
 
 
                             }
-                            catch (Exception ex)
+                            catch (Exception)
                             {
 
                             }
@@ -309,16 +306,16 @@ namespace CryptoTalkiesFirebaseUpdateService
         public async Task AddCryptoHeading()
         {
 
-            string url = "https://cryptonews-api.com/api/v1/category?section=alltickers&items=20&token=g4rircqleh3rs4nmg3phlrtu7en7pnsdmomunhp6&type=article";
+            string url = "https://cryptonews-api.com/api/v1/category?section=alltickers&items=20&token=" + AppSecrets.Get("CRYPTONEWS_API_TOKEN") + "&type=article";
             using (var client = new HttpClient())
             {
                 client.BaseAddress = new Uri(url);
                 //https://api.xxx.com/v1/profile"/"
 
-                HttpResponseMessage response = client.GetAsync("").Result;
+                using HttpResponseMessage response = await client.GetAsync("");
                 if (response.IsSuccessStatusCode)
                 {
-                    var contents = response.Content.ReadAsStringAsync().Result;
+                    var contents = await response.Content.ReadAsStringAsync();
 
                     var Cryptoarti = JsonConvert.DeserializeObject<Root>(contents);
                     foreach (var Topartic in Cryptoarti.data)
@@ -378,7 +375,7 @@ namespace CryptoTalkiesFirebaseUpdateService
                     string jsonResponse = await response.Content.ReadAsStringAsync();
 
                     // Parse the JSON response using System.Text.Json
-                    var jsonDocument = JsonDocument.Parse(jsonResponse);
+                    using var jsonDocument = JsonDocument.Parse(jsonResponse);
 
                     // Access the desired value
                     JsonElement root = jsonDocument.RootElement;
@@ -437,11 +434,11 @@ namespace CryptoTalkiesFirebaseUpdateService
                     string jsonResponse = await response.Content.ReadAsStringAsync();
 
                     // Parse the JSON response using System.Text.Json
-                    var jsonDocument = JsonDocument.Parse(jsonResponse);
+                    using var jsonDocument = JsonDocument.Parse(jsonResponse);
 
                     // Access the desired value
                     JsonElement root = jsonDocument.RootElement;
-                    
+
                     // Extract the values from the JSON data and initialize the properties
                     FearGreedName = root.GetProperty("name").GetString();
                     Data = new List<FearAndGreedDataItem>();
@@ -471,7 +468,7 @@ namespace CryptoTalkiesFirebaseUpdateService
 
                         Data.Add(item);
 
-                     
+
                         // Display the result
 
                     }
@@ -521,7 +518,7 @@ namespace CryptoTalkiesFirebaseUpdateService
                     string jsonResponse = await response.Content.ReadAsStringAsync();
 
                     // Parse the JSON response using System.Text.Json
-                    var jsonDocument = JsonDocument.Parse(jsonResponse);
+                    using var jsonDocument = JsonDocument.Parse(jsonResponse);
 
                     // Access the desired value
                     JsonElement root = jsonDocument.RootElement;
@@ -605,7 +602,7 @@ namespace CryptoTalkiesFirebaseUpdateService
                     string jsonResponse = await response.Content.ReadAsStringAsync();
 
                     // Parse the JSON response using System.Text.Json
-                    var jsonDocument = JsonDocument.Parse(jsonResponse);
+                    using var jsonDocument = JsonDocument.Parse(jsonResponse);
 
                     // Access the desired value
                     JsonElement root = jsonDocument.RootElement;
@@ -677,17 +674,17 @@ namespace CryptoTalkiesFirebaseUpdateService
 
 
             //List<string> alltime = new List<string>();
-            string web3 = "https://cryptonews-api.com/api/v1/category?section=alltickers&search=Web3&items=50&token=g4rircqleh3rs4nmg3phlrtu7en7pnsdmomunhp6";
+            string web3 = "https://cryptonews-api.com/api/v1/category?section=alltickers&search=Web3&items=50&token=" + AppSecrets.Get("CRYPTONEWS_API_TOKEN");
 
             try
             {
                 using (var client = new HttpClient())
                 {
                     client.BaseAddress = new Uri(web3);
-                    HttpResponseMessage response = client.GetAsync("").Result;
+                    using HttpResponseMessage response = await client.GetAsync("");
                     if (response.IsSuccessStatusCode)
                     {
-                        var contents = response.Content.ReadAsStringAsync().Result;
+                        var contents = await response.Content.ReadAsStringAsync();
 
                         var Crypto = JsonConvert.DeserializeObject<SentiRoot>(contents);
 
@@ -724,7 +721,7 @@ namespace CryptoTalkiesFirebaseUpdateService
                 }
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
 
             }
@@ -733,7 +730,7 @@ namespace CryptoTalkiesFirebaseUpdateService
         {
 
             //List<string> alltime = new List<string>();
-            string meta = "https://cryptonews-api.com/api/v1/category?section=alltickers&search=Metaverse&items=50&token=g4rircqleh3rs4nmg3phlrtu7en7pnsdmomunhp6";
+            string meta = "https://cryptonews-api.com/api/v1/category?section=alltickers&search=Metaverse&items=50&token=" + AppSecrets.Get("CRYPTONEWS_API_TOKEN");
 
 
             try
@@ -741,10 +738,10 @@ namespace CryptoTalkiesFirebaseUpdateService
                 using (var client = new HttpClient())
                 {
                     client.BaseAddress = new Uri(meta);
-                    HttpResponseMessage response = client.GetAsync("").Result;
+                    using HttpResponseMessage response = await client.GetAsync("");
                     if (response.IsSuccessStatusCode)
                     {
-                        var contents = response.Content.ReadAsStringAsync().Result;
+                        var contents = await response.Content.ReadAsStringAsync();
 
                         var Crypto = JsonConvert.DeserializeObject<SentiRoot>(contents);
 
@@ -780,16 +777,16 @@ namespace CryptoTalkiesFirebaseUpdateService
                 }
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
 
             }
         }
         public async Task AddNFTNews()
         {
-          
+
             //List<string> alltime = new List<string>();
-            string nft = "https://cryptonews-api.com/api/v1/category?section=alltickers&search=NFT&items=50&token=g4rircqleh3rs4nmg3phlrtu7en7pnsdmomunhp6";
+            string nft = "https://cryptonews-api.com/api/v1/category?section=alltickers&search=NFT&items=50&token=" + AppSecrets.Get("CRYPTONEWS_API_TOKEN");
 
 
             try
@@ -797,10 +794,10 @@ namespace CryptoTalkiesFirebaseUpdateService
                 using (var client = new HttpClient())
                 {
                     client.BaseAddress = new Uri(nft);
-                    HttpResponseMessage response = client.GetAsync("").Result;
+                    using HttpResponseMessage response = await client.GetAsync("");
                     if (response.IsSuccessStatusCode)
                     {
-                        var contents = response.Content.ReadAsStringAsync().Result;
+                        var contents = await response.Content.ReadAsStringAsync();
 
                         var Crypto = JsonConvert.DeserializeObject<SentiRoot>(contents);
 
@@ -836,7 +833,7 @@ namespace CryptoTalkiesFirebaseUpdateService
                 }
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
 
             }
@@ -849,7 +846,7 @@ namespace CryptoTalkiesFirebaseUpdateService
         {
 
             List<string> alltime = new List<string>();
-            string today = "https://cryptonews-api.com/api/v1/top-mention?&date=today&token=g4rircqleh3rs4nmg3phlrtu7en7pnsdmomunhp6";
+            string today = "https://cryptonews-api.com/api/v1/top-mention?&date=today&token=" + AppSecrets.Get("CRYPTONEWS_API_TOKEN");
             alltime.Add(today);
 
             try
@@ -858,10 +855,10 @@ namespace CryptoTalkiesFirebaseUpdateService
                 {
 
                     client.BaseAddress = new Uri(today);
-                    HttpResponseMessage response = client.GetAsync("").Result;
+                    using HttpResponseMessage response = await client.GetAsync("");
                     if (response.IsSuccessStatusCode)
                     {
-                        var contents = response.Content.ReadAsStringAsync().Result;
+                        var contents = await response.Content.ReadAsStringAsync();
 
                         var Cryptoarti = JsonConvert.DeserializeObject<CoinRoot>(contents);
                         foreach (var Topartic in Cryptoarti.data.all)
@@ -872,7 +869,7 @@ namespace CryptoTalkiesFirebaseUpdateService
                                 .Child("CoinScore").Child("Today").Child("CoinSentimentScore")
                                .PostAsync(new AllArticle() { coinname = Topartic.name.ToString(), tick = Topartic.ticker, totalmentions = Topartic.total_mentions, positivementions = Topartic.positive_mentions, negativementions = Topartic.negative_mentions, neutralmentions = Topartic.neutral_mentions, sentimentscore = Topartic.sentiment_score });
                             }
-                            catch (Exception ex)
+                            catch (Exception)
                             {
 
                             }
@@ -881,7 +878,7 @@ namespace CryptoTalkiesFirebaseUpdateService
                 }
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
 
             }
@@ -889,7 +886,7 @@ namespace CryptoTalkiesFirebaseUpdateService
 
         public async Task AddCryptoSentimentNewsToday()
         {
-            
+
             List<string> coinNames = new List<string>();
 
             var ch = (await firebaseRealtimeDB
@@ -908,7 +905,7 @@ namespace CryptoTalkiesFirebaseUpdateService
 
             for (int n = 0; n < coinNames.Count; n++)
             {
-                string CoinNews = "https://cryptonews-api.com/api/v1?tickers=" + coinNames[n].ToString() + "&date=today&type=article&items=50&token=g4rircqleh3rs4nmg3phlrtu7en7pnsdmomunhp6";
+                string CoinNews = "https://cryptonews-api.com/api/v1?tickers=" + coinNames[n].ToString() + "&date=today&type=article&items=50&token=" + AppSecrets.Get("CRYPTONEWS_API_TOKEN");
 
                 try
                 {
@@ -916,10 +913,10 @@ namespace CryptoTalkiesFirebaseUpdateService
                     {
 
                         client.BaseAddress = new Uri(CoinNews);
-                        HttpResponseMessage response = client.GetAsync("").Result;
+                        using HttpResponseMessage response = await client.GetAsync("");
                         if (response.IsSuccessStatusCode)
                         {
-                            var contents = response.Content.ReadAsStringAsync().Result;
+                            var contents = await response.Content.ReadAsStringAsync();
 
                             var Cryptoarti = JsonConvert.DeserializeObject<CoinNewsRoot>(contents);
                             foreach (var Topartic in Cryptoarti.data)
@@ -930,7 +927,7 @@ namespace CryptoTalkiesFirebaseUpdateService
                                     .Child("CoinScore").Child("Today").Child("CoinSentimentNews")
                                    .PostAsync(new CoinDatum() { tickers = Topartic.tickers, image_url = "https://cryptotalkies.net/assets/logo.png", news_url = "https://cryptotalkies.net/", title = Topartic.title, text = Topartic.text, source_name = Topartic.source_name, sentiment = Topartic.sentiment, date = Convert.ToDateTime(Topartic.date).ToString("dd-MM-yyyy HH:mm:ss") });
                                 }
-                                catch (Exception ex)
+                                catch (Exception)
                                 {
 
                                 }
@@ -939,7 +936,7 @@ namespace CryptoTalkiesFirebaseUpdateService
                     }
 
                 }
-                catch (Exception ex)
+                catch (Exception)
                 {
 
                 }
@@ -952,7 +949,7 @@ namespace CryptoTalkiesFirebaseUpdateService
         {
 
             List<string> alltime = new List<string>();
-            string today = "https://cryptonews-api.com/api/v1/top-mention?&date=last7days&token=g4rircqleh3rs4nmg3phlrtu7en7pnsdmomunhp6";
+            string today = "https://cryptonews-api.com/api/v1/top-mention?&date=last7days&token=" + AppSecrets.Get("CRYPTONEWS_API_TOKEN");
             alltime.Add(today);
 
             try
@@ -961,10 +958,10 @@ namespace CryptoTalkiesFirebaseUpdateService
                 {
 
                     client.BaseAddress = new Uri(today);
-                    HttpResponseMessage response = client.GetAsync("").Result;
+                    using HttpResponseMessage response = await client.GetAsync("");
                     if (response.IsSuccessStatusCode)
                     {
-                        var contents = response.Content.ReadAsStringAsync().Result;
+                        var contents = await response.Content.ReadAsStringAsync();
 
                         var Cryptoarti = JsonConvert.DeserializeObject<CoinRoot>(contents);
                         foreach (var Topartic in Cryptoarti.data.all)
@@ -975,7 +972,7 @@ namespace CryptoTalkiesFirebaseUpdateService
                                 .Child("CoinScore").Child("Weekly").Child("CoinSentimentScore")
                                .PostAsync(new AllArticle() { coinname = Topartic.name.ToString(), tick = Topartic.ticker, totalmentions = Topartic.total_mentions, positivementions = Topartic.positive_mentions, negativementions = Topartic.negative_mentions, neutralmentions = Topartic.neutral_mentions, sentimentscore = Topartic.sentiment_score });
                             }
-                            catch (Exception ex)
+                            catch (Exception)
                             {
 
                             }
@@ -984,7 +981,7 @@ namespace CryptoTalkiesFirebaseUpdateService
                 }
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
 
             }
@@ -1011,7 +1008,7 @@ namespace CryptoTalkiesFirebaseUpdateService
 
             for (int n = 0; n < coinNames.Count; n++)
             {
-                string CoinNews = "https://cryptonews-api.com/api/v1?tickers=" + coinNames[n].ToString() + "&date=last7days&type=article&items=50&token=g4rircqleh3rs4nmg3phlrtu7en7pnsdmomunhp6";
+                string CoinNews = "https://cryptonews-api.com/api/v1?tickers=" + coinNames[n].ToString() + "&date=last7days&type=article&items=50&token=" + AppSecrets.Get("CRYPTONEWS_API_TOKEN");
 
                 try
                 {
@@ -1019,10 +1016,10 @@ namespace CryptoTalkiesFirebaseUpdateService
                     {
 
                         client.BaseAddress = new Uri(CoinNews);
-                        HttpResponseMessage response = client.GetAsync("").Result;
+                        using HttpResponseMessage response = await client.GetAsync("");
                         if (response.IsSuccessStatusCode)
                         {
-                            var contents = response.Content.ReadAsStringAsync().Result;
+                            var contents = await response.Content.ReadAsStringAsync();
 
                             var Cryptoarti = JsonConvert.DeserializeObject<CoinNewsRoot>(contents);
                             foreach (var Topartic in Cryptoarti.data)
@@ -1033,7 +1030,7 @@ namespace CryptoTalkiesFirebaseUpdateService
                                     .Child("CoinScore").Child("Weekly").Child("CoinSentimentNews")
                                    .PostAsync(new CoinDatum() { tickers = Topartic.tickers, image_url = "https://cryptotalkies.net/assets/logo.png", news_url = "https://cryptotalkies.net/", title = Topartic.title, text = Topartic.text, source_name = Topartic.source_name, sentiment = Topartic.sentiment, date = Convert.ToDateTime(Topartic.date).ToString("dd-MM-yyyy HH:mm:ss") });
                                 }
-                                catch (Exception ex)
+                                catch (Exception)
                                 {
 
                                 }
@@ -1042,7 +1039,7 @@ namespace CryptoTalkiesFirebaseUpdateService
                     }
 
                 }
-                catch (Exception ex)
+                catch (Exception)
                 {
 
                 }
@@ -1055,7 +1052,7 @@ namespace CryptoTalkiesFirebaseUpdateService
         {
 
             List<string> alltime = new List<string>();
-            string today = "https://cryptonews-api.com/api/v1/top-mention?&date=last30days&token=g4rircqleh3rs4nmg3phlrtu7en7pnsdmomunhp6";
+            string today = "https://cryptonews-api.com/api/v1/top-mention?&date=last30days&token=" + AppSecrets.Get("CRYPTONEWS_API_TOKEN");
             alltime.Add(today);
 
             try
@@ -1064,10 +1061,10 @@ namespace CryptoTalkiesFirebaseUpdateService
                 {
 
                     client.BaseAddress = new Uri(today);
-                    HttpResponseMessage response = client.GetAsync("").Result;
+                    using HttpResponseMessage response = await client.GetAsync("");
                     if (response.IsSuccessStatusCode)
                     {
-                        var contents = response.Content.ReadAsStringAsync().Result;
+                        var contents = await response.Content.ReadAsStringAsync();
 
                         var Cryptoarti = JsonConvert.DeserializeObject<CoinRoot>(contents);
                         foreach (var Topartic in Cryptoarti.data.all)
@@ -1078,7 +1075,7 @@ namespace CryptoTalkiesFirebaseUpdateService
                                 .Child("CoinScore").Child("Monthly").Child("CoinSentimentScore")
                                .PostAsync(new AllArticle() { coinname = Topartic.name.ToString(), tick = Topartic.ticker, totalmentions = Topartic.total_mentions, positivementions = Topartic.positive_mentions, negativementions = Topartic.negative_mentions, neutralmentions = Topartic.neutral_mentions, sentimentscore = Topartic.sentiment_score });
                             }
-                            catch (Exception ex)
+                            catch (Exception)
                             {
 
                             }
@@ -1087,7 +1084,7 @@ namespace CryptoTalkiesFirebaseUpdateService
                 }
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
 
             }
@@ -1114,7 +1111,7 @@ namespace CryptoTalkiesFirebaseUpdateService
 
             for (int n = 0; n < coinNames.Count; n++)
             {
-                string CoinNews = "https://cryptonews-api.com/api/v1?tickers=" + coinNames[n].ToString() + "&date=last30days&type=article&items=50&token=g4rircqleh3rs4nmg3phlrtu7en7pnsdmomunhp6";
+                string CoinNews = "https://cryptonews-api.com/api/v1?tickers=" + coinNames[n].ToString() + "&date=last30days&type=article&items=50&token=" + AppSecrets.Get("CRYPTONEWS_API_TOKEN");
 
                 try
                 {
@@ -1122,10 +1119,10 @@ namespace CryptoTalkiesFirebaseUpdateService
                     {
 
                         client.BaseAddress = new Uri(CoinNews);
-                        HttpResponseMessage response = client.GetAsync("").Result;
+                        using HttpResponseMessage response = await client.GetAsync("");
                         if (response.IsSuccessStatusCode)
                         {
-                            var contents = response.Content.ReadAsStringAsync().Result;
+                            var contents = await response.Content.ReadAsStringAsync();
 
                             var Cryptoarti = JsonConvert.DeserializeObject<CoinNewsRoot>(contents);
                             foreach (var Topartic in Cryptoarti.data)
@@ -1136,7 +1133,7 @@ namespace CryptoTalkiesFirebaseUpdateService
                                     .Child("CoinScore").Child("Monthly").Child("CoinSentimentNews")
                                    .PostAsync(new CoinDatum() { tickers = Topartic.tickers, image_url = "https://cryptotalkies.net/assets/logo.png", news_url = "https://cryptotalkies.net/", title = Topartic.title, text = Topartic.text, source_name = Topartic.source_name, sentiment = Topartic.sentiment, date = Convert.ToDateTime(Topartic.date).ToString("dd-MM-yyyy HH:mm:ss") });
                                 }
-                                catch (Exception ex)
+                                catch (Exception)
                                 {
 
                                 }
@@ -1145,7 +1142,7 @@ namespace CryptoTalkiesFirebaseUpdateService
                     }
 
                 }
-                catch (Exception ex)
+                catch (Exception)
                 {
 
                 }
@@ -1160,17 +1157,17 @@ namespace CryptoTalkiesFirebaseUpdateService
         #region Crypto Tube 
         public async Task AddCryptoGeneralNews()
         {
-            
-            string url = "https://cryptonews-api.com/api/v1/category?section=general&items=50&token=g4rircqleh3rs4nmg3phlrtu7en7pnsdmomunhp6&type=video";
+
+            string url = "https://cryptonews-api.com/api/v1/category?section=general&items=50&token=" + AppSecrets.Get("CRYPTONEWS_API_TOKEN") + "&type=video";
             using (var client = new HttpClient())
             {
                 client.BaseAddress = new Uri(url);
                 //https://api.xxx.com/v1/profile"/"
 
-                HttpResponseMessage response = client.GetAsync("").Result;
+                using HttpResponseMessage response = await client.GetAsync("");
                 if (response.IsSuccessStatusCode)
                 {
-                    var contents = response.Content.ReadAsStringAsync().Result;
+                    var contents = await response.Content.ReadAsStringAsync();
 
                     var Cryptoarti = JsonConvert.DeserializeObject<Root>(contents);
                     foreach (var Topartic in Cryptoarti.data)
@@ -1195,17 +1192,17 @@ namespace CryptoTalkiesFirebaseUpdateService
         }
         public async Task AddCryptoAllNews()
         {
-            
-            string url = "https://cryptonews-api.com/api/v1/category?section=alltickers&items=50&token=g4rircqleh3rs4nmg3phlrtu7en7pnsdmomunhp6&type=video";
+
+            string url = "https://cryptonews-api.com/api/v1/category?section=alltickers&items=50&token=" + AppSecrets.Get("CRYPTONEWS_API_TOKEN") + "&type=video";
             using (var client = new HttpClient())
             {
                 client.BaseAddress = new Uri(url);
                 //https://api.xxx.com/v1/profile"/"
 
-                HttpResponseMessage response = client.GetAsync("").Result;
+                using HttpResponseMessage response = await client.GetAsync("");
                 if (response.IsSuccessStatusCode)
                 {
-                    var contents = response.Content.ReadAsStringAsync().Result;
+                    var contents = await response.Content.ReadAsStringAsync();
 
                     var Cryptoarti = JsonConvert.DeserializeObject<Root>(contents);
                     foreach (var Topartic in Cryptoarti.data)
@@ -1238,16 +1235,16 @@ namespace CryptoTalkiesFirebaseUpdateService
         public async Task AddCryptoAllEventsDate()
         {
 
-            string url = "https://cryptonews-api.com/api/v1/events?&items=100&page=10&date=last30days&token=g4rircqleh3rs4nmg3phlrtu7en7pnsdmomunhp6";
+            string url = "https://cryptonews-api.com/api/v1/events?&items=100&page=10&date=last30days&token=" + AppSecrets.Get("CRYPTONEWS_API_TOKEN");
             using (var client = new HttpClient())
             {
                 client.BaseAddress = new Uri(url);
                 //https://api.xxx.com/v1/profile"/"
 
-                HttpResponseMessage response = client.GetAsync("").Result;
+                using HttpResponseMessage response = await client.GetAsync("");
                 if (response.IsSuccessStatusCode)
                 {
-                    var contents = response.Content.ReadAsStringAsync().Result;
+                    var contents = await response.Content.ReadAsStringAsync();
 
                     var Cryptoarti = JsonConvert.DeserializeObject<EventRoot>(contents);
                     foreach (var Topartic in Cryptoarti.data)
@@ -1257,7 +1254,7 @@ namespace CryptoTalkiesFirebaseUpdateService
                         {
                             await firebaseRealtimeDB
                          .Child("Events").Child("EventbyDate")
-                         .PostAsync(new EventDatum() { date = Convert.ToDateTime(Topartic.date).ToString("dd-MM-yyyy"), event_id = Topartic.event_id,  event_name = Topartic.event_name, event_text = Topartic.event_text, news_items = Topartic.news_items, tickers = Topartic.tickers });
+                         .PostAsync(new EventDatum() { date = Convert.ToDateTime(Topartic.date).ToString("dd-MM-yyyy"), event_id = Topartic.event_id, event_name = Topartic.event_name, event_text = Topartic.event_text, news_items = Topartic.news_items, tickers = Topartic.tickers });
 
 
                         }
@@ -1283,11 +1280,11 @@ namespace CryptoTalkiesFirebaseUpdateService
             {
                 getEventNews.Add(ch[i].event_id.ToString());
             }
-                                           
+
 
             for (int n = 0; n < getEventNews.Count; n++)
             {
-                string CoinNews = "https://cryptonews-api.com/api/v1/events?&items=50&page=1&&eventid=" + getEventNews[n].ToString() + "&token=g4rircqleh3rs4nmg3phlrtu7en7pnsdmomunhp6";
+                string CoinNews = "https://cryptonews-api.com/api/v1/events?&items=50&page=1&&eventid=" + getEventNews[n].ToString() + "&token=" + AppSecrets.Get("CRYPTONEWS_API_TOKEN");
 
                 try
                 {
@@ -1295,10 +1292,10 @@ namespace CryptoTalkiesFirebaseUpdateService
                     {
 
                         client.BaseAddress = new Uri(CoinNews);
-                        HttpResponseMessage response = client.GetAsync("").Result;
+                        using HttpResponseMessage response = await client.GetAsync("");
                         if (response.IsSuccessStatusCode)
                         {
-                            var contents = response.Content.ReadAsStringAsync().Result;
+                            var contents = await response.Content.ReadAsStringAsync();
 
                             var Cryptoarti = JsonConvert.DeserializeObject<EventNewsRoot>(contents);
                             foreach (var Topartic in Cryptoarti.data)
@@ -1309,7 +1306,7 @@ namespace CryptoTalkiesFirebaseUpdateService
                                     .Child("Events").Child("EventbyNews")
                                    .PostAsync(new EventNewsDa() { title = Topartic.title, text = Topartic.text, date = Convert.ToDateTime(Topartic.date).ToString("dd-MM-yyyy"), sentiment = Topartic.sentiment, image_url = "https://cryptotalkies.net/assets/logo.png", news_url = "https://cryptotalkies.net/", tickers = Topartic.tickers, topics = Topartic.topics, type = Topartic.type });
                                 }
-                                catch (Exception ex)
+                                catch (Exception)
                                 {
 
                                 }
@@ -1318,7 +1315,7 @@ namespace CryptoTalkiesFirebaseUpdateService
                     }
 
                 }
-                catch (Exception ex)
+                catch (Exception)
                 {
 
                 }

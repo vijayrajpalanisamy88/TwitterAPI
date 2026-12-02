@@ -1,21 +1,18 @@
-﻿using Google.Apis.Auth.OAuth2;
-using Google.Apis.Blogger.v3;
-using Google.Apis.Blogger.v3.Data;
-using Google.Apis.Services;
 using System;
 using System.IO;
-using System.Net;
-using System.Threading;
-using System.Xml;
-using HtmlAgilityPack;
 using System.Net.Http;
-using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Google.Apis.Auth.OAuth2;
+using Google.Apis.Blogger.v3;
+using Google.Apis.Services;
+using HtmlAgilityPack;
 
 namespace GetBlogID
 {
     class Program
     {
-        static void Main(string[] args)
+        static async Task Main(string[] args)
         {
             // Replace with your client secret file path
             string clientSecretFilePath = "C:\\Users\\HIIII\\Downloads\\googleapiblogger.json";
@@ -30,12 +27,12 @@ namespace GetBlogID
             UserCredential credential;
             using (var stream = new FileStream(clientSecretFilePath, FileMode.Open, FileAccess.Read))
             {
-                credential = GoogleWebAuthorizationBroker.AuthorizeAsync(
-                    GoogleClientSecrets.Load(stream).Secrets,
+                credential = await GoogleWebAuthorizationBroker.AuthorizeAsync(
+                    GoogleClientSecrets.FromStream(stream).Secrets,
                     scopes,
                     "user",
                     CancellationToken.None
-                ).Result;
+                );
             }
 
             // Create the Blogger API service
@@ -46,7 +43,7 @@ namespace GetBlogID
             });
 
             // Get the blog details
-            var blog = service.Blogs.Get(blogId).Execute();
+            var blog = await service.Blogs.Get(blogId).ExecuteAsync();
 
             // Output the blog ID and name
             Console.WriteLine("Blog ID: " + blog.Id);
@@ -58,20 +55,15 @@ namespace GetBlogID
 
             var url = "https://cryptodaily.co.uk/2023/03/bitcoin-price-analysis-lacking-clear-sentiment-7-march-2023";//Paste ur url here  
 
-            WebRequest request = HttpWebRequest.Create(url);
+            using var httpClient = new HttpClient();
 
-            WebResponse response = request.GetResponse();
-
-            StreamReader reader = new StreamReader(response.GetResponseStream());
-
-            string responseText = reader.ReadToEnd();
+            string responseText = await httpClient.GetStringAsync(url);
 
             //if your response is in json format just uncomment below line  
 
             //Response.AddHeader("Content-type", "text/json");  
 
-            System.Net.WebClient wc = new System.Net.WebClient();
-            byte[] raw = wc.DownloadData("https://www.cryptopolitan.com/ethereum-price-analysis-2023-03-05-2/");
+            byte[] raw = await httpClient.GetByteArrayAsync("https://www.cryptopolitan.com/ethereum-price-analysis-2023-03-05-2/");
 
             string webData = System.Text.Encoding.UTF8.GetString(raw);
 
@@ -101,7 +93,7 @@ namespace GetBlogID
                     string conent = item.InnerHtml;
                 }
                 //innertext = innertext.Replace(item.InnerText, item.InnerText + string.Format("({0})", herf));
-                
+
             }
             Console.Write(responseText);
 

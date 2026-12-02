@@ -60,3 +60,12 @@ $RECYCLE.BIN/
 
 # Exclude node_modules
 node_modules/
+# Local credentials - never commit (see secrets.local.ps1 / AppSecrets.cs)
+secrets.local.ps1
+*.local.ps1
+GmailReader/credentials.json
+GmailReader/service_account_credentials.json
+Youtube Videos Quiz/Youtube Videos/client_secret.json
+client_secret*.json
+*service_account*.json
+token.json

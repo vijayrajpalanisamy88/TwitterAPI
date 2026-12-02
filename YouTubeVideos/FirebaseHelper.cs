@@ -1,13 +1,10 @@
-﻿using Firebase.Database;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
 using System.Linq;
-using System.Net.Http;
 using System.Threading.Tasks;
+using Firebase.Database;
 
 namespace FirebaseHelper
 {
@@ -196,13 +193,13 @@ namespace FirebaseHelper
                     Options = item.Object.Options,
                     CorrectAnswer = item.Object.CorrectAnswer,
                     CorrectAnswerIndex = item.Object.CorrectAnswerIndex,
- 
+
                 }).ToList();
 
                 return ar = ch;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return ar;
             }
@@ -232,7 +229,7 @@ namespace FirebaseHelper
                 return ar = ch;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return ar;
             }
@@ -255,13 +252,13 @@ namespace FirebaseHelper
                     ListDateTime = item.Object.ListDateTime,
                     ListingCoinLink = item.Object.ListingCoinLink
 
-                }).ToList().OrderByDescending(c => DateTime.ParseExact(c.ListDateTime, "dd-MM-yyyy HH:mm:ss", CultureInfo.InvariantCulture)).Take(100).ToList();  
+                }).ToList().OrderByDescending(c => DateTime.ParseExact(c.ListDateTime, "dd-MM-yyyy HH:mm:ss", CultureInfo.InvariantCulture)).Take(100).ToList();
                 ar = ch;
                 //ar.Reverse();
                 return ar;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return ar;
             }
@@ -289,7 +286,7 @@ namespace FirebaseHelper
                 return ar = ch.Take(1).ToList();
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return ar;
             }
@@ -317,7 +314,7 @@ namespace FirebaseHelper
                 return ar = bar;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return ar;
             }
@@ -344,7 +341,7 @@ namespace FirebaseHelper
                 var bar = ch.GroupBy(x => x.title).Select(x => x.First()).ToList();
                 return ar = bar;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return ar;
             }
@@ -372,7 +369,7 @@ namespace FirebaseHelper
                 return ar = bar;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return ar;
             }
@@ -404,12 +401,12 @@ namespace FirebaseHelper
                 return ar = ch;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return ar;
             }
         }
-  
+
         public async Task<List<SentiDatum>> GetAllWeb3News()
         {
             List<SentiDatum> ar = new List<SentiDatum>();
@@ -434,7 +431,7 @@ namespace FirebaseHelper
                 return ar = ch;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return ar;
             }
@@ -463,7 +460,7 @@ namespace FirebaseHelper
                 return ar = ch;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return ar;
             }
@@ -493,7 +490,7 @@ namespace FirebaseHelper
                 return ar = ch;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return ar;
             }
@@ -520,7 +517,7 @@ namespace FirebaseHelper
                 return a = c;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return a;
             }
@@ -544,14 +541,14 @@ namespace FirebaseHelper
                 return a = c;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return a;
             }
 
 
         }
-  
+
         public async Task<List<AirdropRoot>> GetAllNewAirdrop()
         {
             List<AirdropRoot> ar = new List<AirdropRoot>();
@@ -579,7 +576,7 @@ namespace FirebaseHelper
                 return ar = ch;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return ar;
             }
@@ -613,7 +610,7 @@ namespace FirebaseHelper
                 return ar = ch;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return ar;
             }
@@ -647,7 +644,7 @@ namespace FirebaseHelper
                 return ar = ch;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return ar;
             }
@@ -681,7 +678,7 @@ namespace FirebaseHelper
                 return ar = ch;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return ar;
             }
@@ -724,8 +721,8 @@ namespace FirebaseHelper
                    negativementions = item.Object.negativementions,
                    neutralmentions = item.Object.neutralmentions,
                    tcolor = item.Object.sentimentscore.ToString().Contains("-") ? Color.Crimson.Name.ToString() : (item.Object.sentimentscore.ToString().Contains("1.") ? Color.Green.Name.ToString() : Color.Gray.Name.ToString())
-                    //tcolor = item.Object.sentimentscore.ToString().Contains("1.") ? Color.Green.ToString() : Color.Crimson.ToString()
-                }).ToList().OrderBy(c => c.coinname).ToList();
+                   //tcolor = item.Object.sentimentscore.ToString().Contains("1.") ? Color.Green.ToString() : Color.Crimson.ToString()
+               }).ToList().OrderBy(c => c.coinname).ToList();
 
                 var chm = (await firebaseMonthlyAnalysis
                .Child("MonthlyAnalysis")
@@ -739,8 +736,8 @@ namespace FirebaseHelper
                    negativementions = item.Object.negativementions,
                    neutralmentions = item.Object.neutralmentions,
                    tcolor = item.Object.sentimentscore.ToString().Contains("-") ? Color.Crimson.Name.ToString() : (item.Object.sentimentscore.ToString().Contains("1.") ? Color.Green.Name.ToString() : Color.Gray.Name.ToString())
-                    //tcolor = item.Object.sentimentscore.ToString().Contains("1.") ? Color.Green.ToString() : Color.Crimson.ToString()
-                }).ToList().OrderBy(c => c.coinname).ToList();
+                   //tcolor = item.Object.sentimentscore.ToString().Contains("1.") ? Color.Green.ToString() : Color.Crimson.ToString()
+               }).ToList().OrderBy(c => c.coinname).ToList();
 
 
                 var getDt = ch.Concat((IEnumerable<AllArticle>)chw).Concat((IEnumerable<AllArticle>)chm);
@@ -749,7 +746,7 @@ namespace FirebaseHelper
                 return ar = (List<AllArticle>)getDt;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return ar;
             }
@@ -783,7 +780,7 @@ namespace FirebaseHelper
                 return ar = ch;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return ar;
             }
@@ -817,7 +814,7 @@ namespace FirebaseHelper
                 return ar = ch;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return ar;
             }
@@ -827,7 +824,7 @@ namespace FirebaseHelper
 
 
 
-  
+
 
     }
 }

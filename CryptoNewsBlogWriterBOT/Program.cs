@@ -1,20 +1,16 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using FirebaseHelper;
 using Google.Apis.Auth.OAuth2;
 using Google.Apis.Blogger.v3;
 using Google.Apis.Blogger.v3.Data;
 using Google.Apis.Services;
-using LiteDB;
-using Newtonsoft.Json;
 using JsonSerializer = System.Text.Json.JsonSerializer;
 
 namespace CryptoNewsBlogWriterBOT
@@ -40,23 +36,23 @@ namespace CryptoNewsBlogWriterBOT
         static async Task Main(string[] args)
         {
 
-            List<string> getCryptoNews = GetNewsTweetfromFirebaseAsync();
+            List<string> getCryptoNews = await GetNewsTweetfromFirebaseAsync();
 
             // Replace these values with your actual credentials
-            string clientId = "280293091039-opcuarjj52k9r41469bi7mcrhbtfv63f.apps.googleusercontent.com";
-            string clientSecret = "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";
+            string clientId = AppSecrets.Get("GOOGLE_OAUTH_CLIENT_ID");
+            string clientSecret = AppSecrets.Get("GOOGLE_OAUTH_CLIENT_SECRET");
             //string blogId = "7333101496954814462"; // This is the ID of the blog you want to post to
             string blogId = "1620309740430055228"; // Cryptonewstalkies.com new blog.
 
             // Authenticate with the Blogger API
-            UserCredential credential = GetCredential(clientId, clientSecret);
+            UserCredential credential = await GetCredential(clientId, clientSecret);
             BloggerService service = new BloggerService(new BaseClientService.Initializer()
             {
                 HttpClientInitializer = credential,
                 ApplicationName = "CryptoTalkies"
             });
 
-             await ScanAndFixSoft404Posts(service, blogId);
+            await ScanAndFixSoft404Posts(service, blogId);
 
             string getBlogContent = await EnhanceTweetContent(getCryptoNews[1]);
 
@@ -182,9 +178,9 @@ namespace CryptoNewsBlogWriterBOT
 
         }
 
-        static UserCredential GetCredential(string clientId, string clientSecret)
+        static async Task<UserCredential> GetCredential(string clientId, string clientSecret)
         {
-            return GoogleWebAuthorizationBroker.AuthorizeAsync(
+            return await GoogleWebAuthorizationBroker.AuthorizeAsync(
                 new ClientSecrets
                 {
                     ClientId = clientId,
@@ -194,7 +190,7 @@ namespace CryptoNewsBlogWriterBOT
                 "user",
                 System.Threading.CancellationToken.None,
                 new Google.Apis.Util.Store.FileDataStore("Blogger.PostExample.Auth.Store")
-            ).Result;
+            );
         }
 
         /// <summary>
@@ -204,8 +200,8 @@ namespace CryptoNewsBlogWriterBOT
         /// </summary>
         static async Task<string> GenerateAndUploadBloggerImageAsync(string prompt, UserCredential credential, string fallbackUrl)
         {
-            const string openAiKey = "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";
-            const string mediumToken = "2579ffb241a6a3cb058aa403bfe77f9fc0c1287232f0a312ef13e95411022afb2";
+            string openAiKey = AppSecrets.Get("OPENAI_API_KEY");
+            string mediumToken = AppSecrets.Get("MEDIUM_INTEGRATION_TOKEN");
             const string imageGenUrl = "https://api.openai.com/v1/images/generations";
             const string mediumImageUrl = "https://api.medium.com/v1/images";
 
@@ -231,7 +227,7 @@ namespace CryptoNewsBlogWriterBOT
 
                     Console.WriteLine("🔄 Generating AI image with gpt-image-1...");
                     var genContent = new StringContent(JsonSerializer.Serialize(requestObject), Encoding.UTF8, "application/json");
-                    HttpResponseMessage genResponse = await genClient.PostAsync(imageGenUrl, genContent);
+                    using HttpResponseMessage genResponse = await genClient.PostAsync(imageGenUrl, genContent);
                     string genBody = await genResponse.Content.ReadAsStringAsync();
                     Console.WriteLine($"🔄 OpenAI Response: {genResponse.StatusCode}");
 
@@ -292,14 +288,14 @@ namespace CryptoNewsBlogWriterBOT
                         uploadBody = ms.ToArray();
                     }
 
-                    var uploadReq = new HttpRequestMessage(HttpMethod.Post, mediumImageUrl);
+                    using var uploadReq = new HttpRequestMessage(HttpMethod.Post, mediumImageUrl);
                     uploadReq.Headers.Add("Authorization", $"Bearer {mediumToken}");
                     uploadReq.Headers.Add("Accept", "application/json");
                     uploadReq.Content = new ByteArrayContent(uploadBody);
                     uploadReq.Content.Headers.TryAddWithoutValidation("Content-Type",
                         $"multipart/form-data; boundary={boundary}");
 
-                    HttpResponseMessage uploadResponse = await uploadClient.SendAsync(uploadReq);
+                    using HttpResponseMessage uploadResponse = await uploadClient.SendAsync(uploadReq);
                     string uploadJson = await uploadResponse.Content.ReadAsStringAsync();
                     Console.WriteLine($"🔄 Medium CDN Upload: {uploadResponse.StatusCode}");
 
@@ -337,13 +333,13 @@ namespace CryptoNewsBlogWriterBOT
             return fallbackUrl;
         }
 
-        private static List<string> GetNewsTweetfromFirebaseAsync()
+        private static async Task<List<string>> GetNewsTweetfromFirebaseAsync()
         {
 
 
             List<Article> ar = new List<Article>();
             FirebaseHelper.FirebaseHelper fh = new FirebaseHelper.FirebaseHelper();
-            ar = (List<Article>)fh.GetAllNewsSliderAsync().Result;
+            ar = await fh.GetAllNewsSliderAsync();
             string publishedAt = ar[0].PublishedAt;
 
             string newcontent = ar[0].Content;
@@ -381,7 +377,7 @@ namespace CryptoNewsBlogWriterBOT
             {
                 try
                 {
-                    var apiKey = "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";
+                    var apiKey = AppSecrets.Get("OPENAI_API_KEY");
                     var apiUrl = "https://api.openai.com/v1/chat/completions";
 
                     var requestData = new
@@ -403,12 +399,12 @@ namespace CryptoNewsBlogWriterBOT
                     var jsonRequest = JsonSerializer.Serialize(requestData);
                     var httpContent = new StringContent(jsonRequest, System.Text.Encoding.UTF8, "application/json");
 
-                    var response = await httpClient.PostAsync(apiUrl, httpContent);
+                    using var response = await httpClient.PostAsync(apiUrl, httpContent);
                     response.EnsureSuccessStatusCode();
 
                     var jsonResponse = await response.Content.ReadAsStringAsync();
 
-                    JsonDocument jsonDocument = JsonDocument.Parse(jsonResponse);
+                    using JsonDocument jsonDocument = JsonDocument.Parse(jsonResponse);
                     JsonElement root = jsonDocument.RootElement;
 
                     string generatedText = root.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString();
@@ -436,7 +432,7 @@ namespace CryptoNewsBlogWriterBOT
             {
                 try
                 {
-                    var apiKey = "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";
+                    var apiKey = AppSecrets.Get("OPENAI_API_KEY");
                     var apiUrl = "https://api.openai.com/v1/chat/completions";
 
                     var requestData = new
@@ -458,12 +454,12 @@ namespace CryptoNewsBlogWriterBOT
                     var jsonRequest = JsonSerializer.Serialize(requestData);
                     var httpContent = new StringContent(jsonRequest, System.Text.Encoding.UTF8, "application/json");
 
-                    var response = await httpClient.PostAsync(apiUrl, httpContent);
+                    using var response = await httpClient.PostAsync(apiUrl, httpContent);
                     response.EnsureSuccessStatusCode();
 
                     var jsonResponse = await response.Content.ReadAsStringAsync();
 
-                    JsonDocument jsonDocument = JsonDocument.Parse(jsonResponse);
+                    using JsonDocument jsonDocument = JsonDocument.Parse(jsonResponse);
                     JsonElement root = jsonDocument.RootElement;
                     JsonElement choicesArray = root.GetProperty("choices");
 

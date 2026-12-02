@@ -1,13 +1,10 @@
-﻿using Firebase.Database;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
 using System.Linq;
-using System.Net.Http;
 using System.Threading.Tasks;
+using Firebase.Database;
 
 namespace FirebaseHelper
 {
@@ -188,7 +185,7 @@ namespace FirebaseHelper
                 return ar = ch;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return ar;
             }
@@ -217,7 +214,7 @@ namespace FirebaseHelper
                 return ar = ch;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return ar;
             }
@@ -246,7 +243,7 @@ namespace FirebaseHelper
                 return ar;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return ar;
             }
@@ -264,12 +261,12 @@ namespace FirebaseHelper
                     coinname = item.Object.coinname,
                     tick = item.Object.tick,
                     sentimentscore = item.Object.sentimentscore
-                }).Where(n =>  !n.tick.Contains("BTC")).Distinct().ToList(); ;
+                }).Where(n => !n.tick.Contains("BTC")).Distinct().ToList(); ;
 
                 return ar = ch;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return ar;
             }
@@ -297,7 +294,7 @@ namespace FirebaseHelper
                 return ar = bar;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return ar;
             }
@@ -324,7 +321,7 @@ namespace FirebaseHelper
                 var bar = ch.GroupBy(x => x.title).Select(x => x.First()).ToList();
                 return ar = bar;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return ar;
             }
@@ -352,7 +349,7 @@ namespace FirebaseHelper
                 return ar = bar;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return ar;
             }
@@ -384,7 +381,7 @@ namespace FirebaseHelper
                 return ar = ch;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return ar;
             }
@@ -414,7 +411,7 @@ namespace FirebaseHelper
                 return ar = ch;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return ar;
             }
@@ -443,7 +440,7 @@ namespace FirebaseHelper
                 return ar = ch;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return ar;
             }
@@ -473,7 +470,7 @@ namespace FirebaseHelper
                 return ar = ch;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return ar;
             }
@@ -500,7 +497,7 @@ namespace FirebaseHelper
                 return a = c;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return a;
             }
@@ -524,7 +521,7 @@ namespace FirebaseHelper
                 return a = c;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return a;
             }
@@ -559,7 +556,7 @@ namespace FirebaseHelper
                 return ar = ch;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return ar;
             }
@@ -593,7 +590,7 @@ namespace FirebaseHelper
                 return ar = ch;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return ar;
             }
@@ -627,7 +624,7 @@ namespace FirebaseHelper
                 return ar = ch;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return ar;
             }
@@ -661,7 +658,7 @@ namespace FirebaseHelper
                 return ar = ch;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return ar;
             }
@@ -729,7 +726,7 @@ namespace FirebaseHelper
                 return ar = (List<AllArticle>)getDt;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return ar;
             }
@@ -763,7 +760,7 @@ namespace FirebaseHelper
                 return ar = ch;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return ar;
             }
@@ -797,7 +794,7 @@ namespace FirebaseHelper
                 return ar = ch;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return ar;
             }

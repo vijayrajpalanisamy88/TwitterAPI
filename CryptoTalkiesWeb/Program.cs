@@ -1,11 +1,7 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Net;
-using System.Net.Http;
+using System;
 using System.IO;
+using System.Net.Http;
+using System.Threading.Tasks;
 
 namespace CryptoTalkiesWeb
 {
@@ -22,7 +18,7 @@ namespace CryptoTalkiesWeb
             // FTP server details
             string ftpServer = "160.153.155.177";
             string ftpUsername = "ph10514681701";
-            string ftpPassword = "Crypto@1234";
+            string ftpPassword = AppSecrets.Get("CRYPTOTALKIES_FTP_PASSWORD");
 
             // Remote file path on the FTP server
             string remoteFilePath = "ftp://160.153.155.177/httpdocs/index/img/blog/downloaded-ima2.jpg";
@@ -33,7 +29,6 @@ namespace CryptoTalkiesWeb
 
             // Generate the URL to access the image
             string domain = "https://cryptotalkies.net";
-            string imageUrlPath = "ftp://160.153.155.177/httpdocs/index/img/public_html/blog/downloaded-ima2.jpg";
             string fullImageUrl = domain + "/httpdocs/index/img/public_html/blog/downloaded-ima2.jpg";
 
             // Output the URL
@@ -48,7 +43,7 @@ namespace CryptoTalkiesWeb
                 using (HttpClient client = new HttpClient())
                 {
                     // Send a GET request to the URL and get the response
-                    HttpResponseMessage response = await client.GetAsync(fileUrl);
+                    using HttpResponseMessage response = await client.GetAsync(fileUrl);
 
                     // Check if the request was successful
                     if (response.IsSuccessStatusCode)

@@ -1,3 +1,3 @@
-﻿internal interface IRestResponse
+internal interface IRestResponse
 {
 }

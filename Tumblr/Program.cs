@@ -1,11 +1,8 @@
-﻿using DontPanic.TumblrSharp;
+using System;
+using System.Threading.Tasks;
+using DontPanic.TumblrSharp;
 using DontPanic.TumblrSharp.Client;
 using DontPanic.TumblrSharp.OAuth;
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Threading.Tasks;
-using Tumblr.NetStandard.Api;
 //using TumblrSharp;
 //using TumblrSharp.Simple;
 
@@ -14,46 +11,40 @@ class Program
     static async Task Main()
     {
         // Your Tumblr API key and secret
-        string apiKey = "U6hVjAptIEwN9EsdKy5NMfbVlOphjG7oH5qiUi66P8zoTEyKbR";
+        string apiKey = AppSecrets.Get("TUMBLR_API_KEY");
         // Tumblr API credentials
-        string consumerKey = "U6hVjAptIEwN9EsdKy5NMfbVlOphjG7oH5qiUi66P8zoTEyKbR";
-        string consumerSecret = "3lGtKHNev5GnrUfTwPYOy9RHjmHVa5CVnMnC43P2MLzCyGxqjT";
-        string accessToken = "akDjwIuJAyvOyjE9mn1xNSCPJ6HE8e7Mwm9yUFJ7O0J7N9u7aq";
-        string accessTokenSecret = "ZyTAeocdYFydhi3CrWWR8XdlLnSqHksXg4mluGYGHRGyChGr4B";
+        string consumerKey = AppSecrets.Get("TUMBLR_API_KEY");
+        string consumerSecret = AppSecrets.Get("TUMBLR_CONSUMER_SECRET");
+        string accessToken = AppSecrets.Get("TUMBLR_ACCESS_TOKEN");
+        string accessTokenSecret = AppSecrets.Get("TUMBLR_ACCESS_TOKEN_SECRET");
 
-    
+
         // Create Tumblr client with API key, consumer secret, and token
-        var tumblrClient = new TumblrClientFactory().Create<TumblrClient>(apiKey, consumerSecret, new Token( consumerKey,consumerSecret));
+        var tumblrClient = new TumblrClientFactory().Create<TumblrClient>(apiKey, consumerSecret, new Token(consumerKey, consumerSecret));
 
-// Content for the post
-var blogName = "cryptotalkiesblog.tumblr.com";
-        var caption = "This is a test photo post";
-        var imageUrl = "https://example.com/image.jpg"; // Replace with the URL of your image
+        // Content for the post
+        var blogName = "cryptotalkiesblog.tumblr.com";
 
-            //// Make API request to get blog info
-        var response = tumblrClient.GetBlogInfoAsync(blogName).Result;
+        //// Make API request to get blog info
+        var response = await tumblrClient.GetBlogInfoAsync(blogName);
         // Create a text post
-        var textPost = new DontPanic.TumblrSharp.Client.TextPost
-        {
-            Title = "Your Text Post Title",
-            Body = "Your Text Post Body",
-            Tags = new[] { "tag1", "tag2" }
-        };
+        PostData textPost = PostData.CreateText(
+            body: "Your Text Post Body",
+            title: "Your Text Post Title",
+            tags: new[] { "tag1", "tag2" });
 
         // Create a photo post
-        var photoPost = new DontPanic.TumblrSharp.Client.PhotoPost
-        {
-            Type = PostType.Photo,
-            Tags = new[] { "tag1", "tag2" },
-            SourceUrl = "path_to_your_image.jpg", // Provide the path to your image file
-            Caption = "Your Photo Post Caption"
-        };
+        PostData photoPost = PostData.CreatePhoto(
+            sourceUrl: "path_to_your_image.jpg", // Provide the path to your image file
+            caption: "Your Photo Post Caption",
+            clickThroughUrl: null,
+            tags: new[] { "tag1", "tag2" });
 
-   
+
 
         // Make API requests to create posts
-        var textPostResponse = await tumblrClient.CreatePostAsync(blogName,  textPost );
-        var photoPostResponse = await tumblrClient.CreatePostAsync(blogName,  postData);
+        var textPostResponse = await tumblrClient.CreatePostAsync(blogName, textPost);
+        var photoPostResponse = await tumblrClient.CreatePostAsync(blogName, photoPost);
 
         //// Handle response
         if (response.IsAskEnabled)
@@ -68,7 +59,7 @@ var blogName = "cryptotalkiesblog.tumblr.com";
             Console.WriteLine($"Failed to get blog info. Error: {response}");
         }
         // Download image bytes
-        
+
 
     }
 

@@ -44,8 +44,8 @@ namespace CryptoNewsBlogWriterBOT
             List<string> getCryptoNews = GetNewsTweetfromFirebaseAsync();
 
             // Replace these values with your actual credentials
-            string clientId = "280293091039-opcuarjj52k9r41469bi7mcrhbtfv63f.apps.googleusercontent.com";
-            string clientSecret = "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";
+            string clientId = AppSecrets.Get("GOOGLE_OAUTH_CLIENT_ID");
+            string clientSecret = AppSecrets.Get("GOOGLE_OAUTH_CLIENT_SECRET");
             string blogId = "7333101496954814462"; // This is the ID of the blog you want to post to
             //string blogId = "1620309740430055228"; // Cryptonewstalkies.com new blog.
 
@@ -221,7 +221,7 @@ namespace CryptoNewsBlogWriterBOT
             {
                 try
                 {
-                    var apiKey = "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";
+                    var apiKey = AppSecrets.Get("OPENAI_API_KEY");
                     var apiUrl = "https://api.openai.com/v1/completions";
 
                     var requestData = new
@@ -270,7 +270,7 @@ namespace CryptoNewsBlogWriterBOT
             {
                 try
                 {
-                    var apiKey = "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";
+                    var apiKey = AppSecrets.Get("OPENAI_API_KEY");
                     var apiUrl = "https://api.openai.com/v1/completions";
 
                     var requestData = new
@@ -390,7 +390,7 @@ namespace CryptoNewsBlogWriterBOT
         //    {
         //        try
         //        {
-        //            var apiKey = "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";
+        //            var apiKey = "REDACTED";
         //            // OpenAI API endpoint
         //            string apiUrl = "https://api.openai.com/v1/images/generations";
 

@@ -1,32 +1,21 @@
-﻿using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net;
-using System.Text;
 using System.Threading.Tasks;
-using Telegram.Bot;
-using Telegram.Bot.Args;
-using Telegram.Bot.Types.Enums;
 using TeleSharp.TL;
-using TLSharp.Core;
 using TeleSharp.TL.Channels;
-using TeleSharp.TL.Users;
 using TeleSharp.TL.Contacts;
-using TeleSharp.TL.Account;
-using TeleSharp.TL.Updates;
+using TLSharp.Core;
 
 
 namespace TelegramExtractor
 {
     public class Program
     {
-        static TelegramBotClient botClient;
-
-        static void Main()
+        static async Task Main()
         {
 
-            ExtractActiveMembers();
+            await ExtractActiveMembers();
 
         }
 

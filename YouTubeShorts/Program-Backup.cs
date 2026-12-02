@@ -178,7 +178,7 @@ public class Program
         {
             try
             {
-                var apiKey = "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";
+                var apiKey = AppSecrets.Get("OPENAI_API_KEY");
                 // OpenAI API endpoint
                 string apiUrl = "https://api.openai.com/v1/images/generations";
 
@@ -282,7 +282,7 @@ public class Program
         {
             try
             {
-                var apiKey = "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";
+                var apiKey = AppSecrets.Get("OPENAI_API_KEY");
                 var apiUrl = "https://api.openai.com/v1/completions";
 
                 var requestData = new
@@ -333,7 +333,7 @@ public class Program
         {
             try
             {
-                var apiKey = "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";
+                var apiKey = AppSecrets.Get("OPENAI_API_KEY");
                 var apiUrl = "https://api.openai.com/v1/chat/completions"; // Updated endpoint for ChatGPT
 
                 // Define the request body for the ChatGPT API
@@ -861,7 +861,7 @@ public class Program
     static string GenerateVoiceOver(string text, string outputFilePath)
     {
         string accessKey = "xxxxxxxxxxxx";
-        string secretKey = "aiaKW02t15zO5d0/FsMC2EIuS8I6Bbc9yd2RF1bO";
+        string secretKey = AppSecrets.Get("AWS_SECRET_ACCESS_KEY");
         var credentials = new BasicAWSCredentials(accessKey, secretKey);
 
         //        string ssmlText = $@"

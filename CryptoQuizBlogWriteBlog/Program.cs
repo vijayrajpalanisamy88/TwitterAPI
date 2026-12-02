@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Firebase.Database;
@@ -36,12 +36,12 @@ namespace CryptoQuizBlogWriteBlog
 
         static async Task Main(string[] args)
         {
-            string clientId = "654909634468-g97rqpdsnvg000pb5sqtdj6pgr65kek5.apps.googleusercontent.com";
-            string clientSecret = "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";
+            string clientId = AppSecrets.Get("GOOGLE_OAUTH_CLIENT_ID_2");
+            string clientSecret = AppSecrets.Get("GOOGLE_OAUTH_CLIENT_SECRET_2");
             string blogId = "818962390186800631";
 
             FirebaseClient firebaseClient = new FirebaseClient("https://cryptotalkiesqabot-default-rtdb.firebaseio.com/");
-            UserCredential credential = GetCredential(clientId, clientSecret);
+            UserCredential credential = await GetCredential(clientId, clientSecret);
             BloggerService service = new BloggerService(new BaseClientService.Initializer()
             {
                 HttpClientInitializer = credential,
@@ -52,10 +52,10 @@ namespace CryptoQuizBlogWriteBlog
             await PostQuizQuestionsToBlogger(quizQuestions, service, blogId);
         }
 
-        static UserCredential GetCredential(string clientId, string clientSecret)
+        static async Task<UserCredential> GetCredential(string clientId, string clientSecret)
         {
-           
-            return GoogleWebAuthorizationBroker.AuthorizeAsync(
+
+            return await GoogleWebAuthorizationBroker.AuthorizeAsync(
                 new ClientSecrets
                 {
                     ClientId = clientId,
@@ -65,8 +65,8 @@ namespace CryptoQuizBlogWriteBlog
                 "user",
                 System.Threading.CancellationToken.None,
                 new Google.Apis.Util.Store.FileDataStore("Blogger.PostExample.Auth.Store")
-           
-            ).Result;
+
+            );
         }
 
         static async Task<List<MCQQuestion>> FetchQuizQuestions(FirebaseClient firebaseClient)

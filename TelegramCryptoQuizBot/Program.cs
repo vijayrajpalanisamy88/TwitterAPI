@@ -1,13 +1,10 @@
-﻿using Firebase.Database;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Telegram.BotAPI;
+using Firebase.Database;
 using Telegram.BotAPI.AvailableMethods;
 using Telegram.BotAPI.AvailableTypes;
-using Telegram.BotAPI.GettingUpdates;
-using static System.Net.WebRequestMethods;
 
 namespace TelegramCryptoQuizBot
 {
@@ -25,10 +22,10 @@ namespace TelegramCryptoQuizBot
         {
             Console.WriteLine("Start!");
 
-            var bot = new Telegram.BotAPI.TelegramBotClient("6844455889:AAG9ienaTlmrQ2ydDdh-ug2vZ-ElJUKrssU");
-            bot.SetMyCommandsAsync(new[] { new BotCommand("quiz", "Crypto Talkies Quiz") }).Wait();
-            var channelId = "-1001894589087";
-            var channelId1 = "-1001838312956";
+            var bot = new Telegram.BotAPI.TelegramBotClient(AppSecrets.Get("TELEGRAM_BOT_TOKEN_2"));
+            await bot.SetMyCommandsAsync(new[] { new BotCommand("quiz", "Crypto Talkies Quiz") });
+            //var channelId = "-1001894589087";
+            //var channelId1 = "-1001838312956";
             var quizchannel = "-1001865391703";
             List<MCQQuestion> mcq = await GetNewsDataFromFirebase();
 
@@ -40,11 +37,11 @@ namespace TelegramCryptoQuizBot
             try
             {
                 string[] quizstring = mcq[0].Options.ToArray();
-                var options = quizstring;
+                var options = quizstring.Select(option => new InputPollOption(option));
                 var poll = new SendPollArgs(quizchannel, mcq[0].Question, options)
                 {
                     Type = "quiz",
-                    CorrectOptionId = mcq[0].CorrectAnswerIndex
+                    CorrectOptionIds = new[] { mcq[0].CorrectAnswerIndex }
                 };
                 await bot.SendPollAsync(poll);
                 //  updates = bot.GetUpdatesAsync(offset: updates.Max(u => u.UpdateId) + 1).Result;
@@ -102,12 +99,12 @@ namespace TelegramCryptoQuizBot
             for (int i = 0; i < 10; i++) // Generating 10 random numbers
             {
                 randomNumber = rand.Next(21); // Generates random number between 0 and 20
-              
+
             }
 
             mcqQuestions = mcqQuestions.GetRange(randomNumber, 1).ToList();
-            
-            
+
+
             return mcqQuestions;
         }
     }

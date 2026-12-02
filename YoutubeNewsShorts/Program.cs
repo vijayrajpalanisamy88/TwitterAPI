@@ -1,21 +1,16 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Linq;
-using System.Net;
 using System.Net.Http;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Forms;
 using Amazon.Polly;
 using Amazon.Polly.Model;
 using Amazon.Runtime;
 using Firebase.Database;
-using Firebase.Database.Query;
 using SkiaSharp;
 
 
@@ -47,7 +42,7 @@ public class ImageDownloader
 {
     private static readonly HttpClient httpClient = new HttpClient();
 
-    public void DownloadImages(List<Article> articles, string downloadPath)
+    public async Task DownloadImages(List<Article> articles, string downloadPath)
     {
         if (!Directory.Exists(downloadPath))
         {
@@ -65,10 +60,8 @@ public class ImageDownloader
                     var localPath = Path.Combine(downloadPath, fileName);
 
                     // Download the image
-                    using (var client = new WebClient())
-                    {
-                        client.DownloadFile(imageUrl, localPath);
-                    }
+                    var imageBytes = await httpClient.GetByteArrayAsync(imageUrl);
+                    await File.WriteAllBytesAsync(localPath, imageBytes);
 
                     // Convert .webp to .jpg if needed
                     if (Path.GetExtension(localPath).Equals(".webp", StringComparison.OrdinalIgnoreCase))
@@ -92,7 +85,7 @@ public class ImageDownloader
         }
     }
 
-    public void DownloadImages(List<CoinNewsData> articles, string downloadPath)
+    public async Task DownloadImages(List<CoinNewsData> articles, string downloadPath)
     {
         if (!Directory.Exists(downloadPath))
         {
@@ -110,10 +103,8 @@ public class ImageDownloader
                     var localPath = Path.Combine(downloadPath, fileName);
 
                     // Download the image
-                    using (var client = new WebClient())
-                    {
-                        client.DownloadFile(imageUrl, localPath);
-                    }
+                    var imageBytes = await httpClient.GetByteArrayAsync(imageUrl);
+                    await File.WriteAllBytesAsync(localPath, imageBytes);
 
                     // Convert .webp to .jpg if needed
                     if (Path.GetExtension(localPath).Equals(".webp", StringComparison.OrdinalIgnoreCase))
@@ -211,7 +202,6 @@ public class ImageDownloader
 
 public class Program
 {
-    private static readonly string ffmpegPath = "C:\\Users\\HIIII\\OneDrive\\Documents\\ffmpeg-2024-11-11-git-96d45c3b21-full_build\\bin\\ffmpeg.exe";
     private static readonly string outputDirectory = "C:\\Users\\HIIII\\Downloads\\CryptoNewsdemo";
     private static readonly string firebaseUrl = "https://icecnewshead-default-rtdb.firebaseio.com/";
 
@@ -232,16 +222,15 @@ public class Program
 
         string downloadDirectory = "C:\\Users\\HIIII\\Downloads\\CryptoNewsdemo\\DownloadedImages";
         ImageDownloader downloader = new ImageDownloader();
-        downloader.DownloadImages(articles, downloadDirectory);
-        downloader.DownloadImages(CoinNewsarticles, downloadDirectory);
-        downloader.DownloadImages(newsarticles, downloadDirectory);
-        string background = "C:\\Users\\HIIII\\Downloads\\CryptoNewsdemo\\NewsBackground.jpg";
+        await downloader.DownloadImages(articles, downloadDirectory);
+        await downloader.DownloadImages(CoinNewsarticles, downloadDirectory);
+        await downloader.DownloadImages(newsarticles, downloadDirectory);
 
         string backgroundImagePath = "C:\\Users\\HIIII\\Downloads\\CryptoNewsdemo\\Crypto Talkies News.png";
         string videoFilePath = "C:\\Users\\HIIII\\Downloads\\CryptoNewsdemo\\Crypto Talkies Youtube Shorts.mp4";
-        GenerateStyledSlidesForYouTubeShorts(articles, backgroundImagePath, videoFilePath);
-        GenerateStyledCoinSlides(CoinNewsarticles, backgroundImagePath);
-        GenerateStylednewsSlides(newsarticles, backgroundImagePath);
+        await GenerateStyledSlidesForYouTubeShorts(articles, backgroundImagePath, videoFilePath);
+        await GenerateStyledCoinSlides(CoinNewsarticles, backgroundImagePath);
+        await GenerateStylednewsSlides(newsarticles, backgroundImagePath);
 
 
         GenerateCryptoNewsVideo(articles, CoinNewsarticles, newsarticles);
@@ -249,7 +238,7 @@ public class Program
     }
 
 
-    public static void GenerateStyledSlidesForYouTubeShorts(List<Article> articles, string backgroundImagePath, string videoFilePath)
+    public static async Task GenerateStyledSlidesForYouTubeShorts(List<Article> articles, string backgroundImagePath, string videoFilePath)
     {
         string slideDirectory = Path.Combine(outputDirectory, "YouTubeShortsSlides");
         string imageDownloadDirectory = Path.Combine(outputDirectory, "DownloadedImages");
@@ -258,7 +247,7 @@ public class Program
 
         // Download article images
         ImageDownloader imageDownloader = new ImageDownloader();
-        imageDownloader.DownloadImages(articles, imageDownloadDirectory);
+        await imageDownloader.DownloadImages(articles, imageDownloadDirectory);
 
         // Generate slides
         foreach (var article in articles)
@@ -386,12 +375,12 @@ public class Program
 
 
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             return ar;
         }
     }
-    private static void GenerateStyledCoinSlides(List<CoinNewsData> articles, string backgroundImagePath)
+    private static async Task GenerateStyledCoinSlides(List<CoinNewsData> articles, string backgroundImagePath)
     {
         string slideDirectory = Path.Combine(outputDirectory, "YouTubeShortsSlides");
         string imageDownloadDirectory = Path.Combine(outputDirectory, "DownloadedImages");
@@ -400,7 +389,7 @@ public class Program
 
         // Download article images
         ImageDownloader imageDownloader = new ImageDownloader();
-        imageDownloader.DownloadImages(articles, imageDownloadDirectory);
+        await imageDownloader.DownloadImages(articles, imageDownloadDirectory);
 
         // Generate slides
         foreach (var article in articles)
@@ -415,7 +404,7 @@ public class Program
         //MergeSlidesWithVideo(slidesVideoPath, videoFilePath, Path.Combine(outputDirectory, "FinalOutput.mp4"));
     }
 
-    private static void GenerateStylednewsSlides(List<Article> articles, string backgroundImagePath)
+    private static async Task GenerateStylednewsSlides(List<Article> articles, string backgroundImagePath)
     {
         string slideDirectory = Path.Combine(outputDirectory, "YouTubeShortsSlides");
         string imageDownloadDirectory = Path.Combine(outputDirectory, "DownloadedImages");
@@ -424,7 +413,7 @@ public class Program
 
         // Download article images
         ImageDownloader imageDownloader = new ImageDownloader();
-        imageDownloader.DownloadImages(articles, imageDownloadDirectory);
+        await imageDownloader.DownloadImages(articles, imageDownloadDirectory);
 
         // Generate slides
         foreach (var article in articles)
@@ -719,8 +708,8 @@ public class Program
     }
     static string GenerateVoiceOver(string text, string desctext, string outputFilePath)
     {
-        string accessKey = "AKIATR5PCK6ICGTZ54PW";
-        string secretKey = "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";
+        string accessKey = AppSecrets.Get("AWS_ACCESS_KEY_ID");
+        string secretKey = AppSecrets.Get("AWS_SECRET_ACCESS_KEY");
         var credentials = new BasicAWSCredentials(accessKey, secretKey);
 
 
@@ -889,8 +878,6 @@ public class Program
         //                   $"-filter_complex \"{filterComplex}\" " +
         //                   $"-c:v libx264 -tune stillimage -pix_fmt yuv420p -c:a aac -shortest -y \"{outputPath}\"";
         //RunFFmpeg(arguments);
-        string filterComplex = "[1:v]scale=320:-1,fade=t=in:st=0:d=2[fadein];" +
-                       "[0:v][fadein]overlay=W-w-30:H/2-h/2-200";
         // Randomly choose an animation for each call
         // string filterComplex = GenerateRandomAnimationFilter();
 

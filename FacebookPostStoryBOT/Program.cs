@@ -1,23 +1,21 @@
-﻿using Facebook;
-using FirebaseHelper;
 using System;
 using System.Collections.Generic;
 using System.Dynamic;
-using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
+using Facebook;
+using FirebaseHelper;
 
 namespace FacebookPostStoryBOT
 {
     internal class Program
     {
-        private static List<string> GetNewsTweetfromFirebaseAsync()
+        private static async Task<List<string>> GetNewsTweetfromFirebaseAsync()
         {
 
 
             List<Article> ar = new List<Article>();
             FirebaseHelper.FirebaseHelper fh = new FirebaseHelper.FirebaseHelper();
-            ar = (List<Article>)fh.GetAllNews().Result;
+            ar = await fh.GetAllNews();
             string newTitle = ar[0].Title;
 
             string newcontent = ar[0].Content;
@@ -78,9 +76,9 @@ namespace FacebookPostStoryBOT
 
         static async Task Main(string[] args)
         {
-            List<string> GetFacebookinput = GetNewsTweetfromFirebaseAsync();
+            List<string> GetFacebookinput = await GetNewsTweetfromFirebaseAsync();
 
-            var client = new FacebookClient("EAAEDtsQ2sPsBOwiWRVsfoWwTJ2tIkFMvCGjRLuzbHV8dqubC1rlGzo8qKFwwyhpZAq1zPFzO6rdYwl5cIaaQ9ciZAXNSPdbT296cgVm0PUInfNQilnlBJ6OrFktf7cczFubQGMkZC53U0ltClrHWsgy2FGV6JhTq1i7PECL0SlKDx023YoY1tREeweg9XgyZAzv0tJoFPali7rwZBxmS96QEJ0eyaAsi908Vf3hDGBYZCz5i9OiqdZCWLLvnfvuHf85CwA3EhuRKAZDZD");
+            var client = new FacebookClient(AppSecrets.Get("FACEBOOK_ACCESS_TOKEN_7"));
 
             try
             {

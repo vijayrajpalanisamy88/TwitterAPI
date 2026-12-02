@@ -1,31 +1,21 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
-using System.Dynamic;
-using System.IO;
-using System.Linq;
-using System.Net;
-using System.Net.WebSockets;
 using System.Net.Http;
-using System.Text;
 using System.Threading.Tasks;
-using Facebook;
 using FirebaseHelper;
-using Newtonsoft.Json.Linq;
-using static Google.Apis.Requests.BatchRequest;
-using Newtonsoft.Json;
 
 namespace FacebookCryptoNewsBOT
 {
     internal class Program
     {
 
-        private static List<string> GetNewsTweetfromFirebaseAsync()
+        private static async Task<List<string>> GetNewsTweetfromFirebaseAsync()
         {
 
 
             List<Article> ar = new List<Article>();
             FirebaseHelper.FirebaseHelper fh = new FirebaseHelper.FirebaseHelper();
-            ar = (List<Article>)fh.GetAllNews().Result;
+            ar = await fh.GetAllNews();
             string newTitle = ar[0].Title;
 
             string newcontent = ar[0].Content;
@@ -86,8 +76,8 @@ namespace FacebookCryptoNewsBOT
         static async Task Main(string[] args)
         {
             Program p = new Program();
-            List<string> GetFacebookinput = GetNewsTweetfromFirebaseAsync();
-            string accessToken = "EAAIlafnsCZBIBO11yLIvmnpAR4K9Mrm9ScB3X2jVWZBgMAdsjvvZBvnRqvZAcuFu2u4s3bkHe1bYSfXS9wh5M8DpoBbMZC4OeBg4gu0FBZAMO1mqcBSfEBRsQXfHVttJWKtPPMq9hArOWx8HKlXuB32dHzZBfu3FxRlXNuGZC8tXia9EEQoZBrxSFR2mf95mYsM9mD2SbNkOZAKW6pbZCTESgZDZD";
+            List<string> GetFacebookinput = await GetNewsTweetfromFirebaseAsync();
+            string accessToken = AppSecrets.Get("FACEBOOK_ACCESS_TOKEN");
             string pageId = "103937712237959";
 
             // Create a Facebook client with the page access token
@@ -101,7 +91,7 @@ namespace FacebookCryptoNewsBOT
             //            byte[] imageBytes = webClient.DownloadData(GetFacebookinput[1].ToString());
 
             //            // create a new FacebookClient instance and set the access token
-            //            var client = new FacebookClient("EAApRlKOolRwBAI65P0ICB00eWBKbZCVd3P4gy2hez3GpVFWZA1Qos7KoId2LDOZCYUAalGZC36XHlZCEXBt10Y1xAlHZC6QsuJNeofjm2uEjrJK1SLm6ZA729fD3ZBewiNT47Yybj1Ss9ZA1jdskRe0mIHtbiHqZAroXUx3ZAvgD7C9fR55fXWjrUReSBKvLMc9otKGXSO7YZCCCJjx92M3JFCtF");
+            //            var client = new FacebookClient("REDACTED");
 
             //            // create a new FacebookMediaObject instance
             //            var mediaObject = new FacebookMediaObject
@@ -161,7 +151,7 @@ namespace FacebookCryptoNewsBOT
             //                byte[] imageBytes = webClient.DownloadData(GetFacebookinput[1].ToString());
 
             //                // create a new FacebookClient instance and set the access token
-            //                var client = new FacebookClient("EAAIlafnsCZBIBO1wJCap7lLzbYZBzgqlAMHEXnUjgen63hSNT0fPoGHl54rlmDMkIZBLket8JVFWZB56IzhLJyNb1xEFhm6ZCdEcoTMUQrkWZB2r8nGiNnknc9jjA86BUwEmdjQuShfiWrqasjWGdVWf4E8vRwSodfPfuvLy9yZCV7ZABZAIF2svrEwJJcSn67kyQaicIqHNAvtCiZCw94pgZDZD");
+            //                var client = new FacebookClient("REDACTED");
 
             //                // create a new FacebookMediaObject instance
             //                var mediaObject = new FacebookMediaObject
@@ -218,7 +208,7 @@ namespace FacebookCryptoNewsBOT
                 new KeyValuePair<string, string>("access_token", accessToken)
             });
 
-                HttpResponseMessage response = await client.PostAsync(apiUrl, parameters);
+                using HttpResponseMessage response = await client.PostAsync(apiUrl, parameters);
 
                 if (response.IsSuccessStatusCode)
                 {

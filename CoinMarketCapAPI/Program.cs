@@ -1,22 +1,25 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
-using System.Net;
+using System.Net.Http;
+using System.Threading.Tasks;
 using Newtonsoft.Json;
 
 namespace CoinMarketCapAPI
 {
     public class Program
     {
-        private const string ApiKey = "4e1f6bce-4d03-48c9-96e6-d2a3cabd7845"; // Replace with your CoinMarketCap API key
+        private static readonly string ApiKey = AppSecrets.Get("COINMARKETCAP_API_KEY"); // Replace with your CoinMarketCap API key
 
-        public static void Main()
+        private static readonly HttpClient httpClient = new HttpClient();
+
+        public static async Task Main()
         {
             string cryptoSymbol = "BTC"; // Specify the cryptocurrency symbol you want to analyze
 
             try
             {
                 string apiUrl = "https://pro-api.coinmarketcap.com/v2/cryptocurrency/info";
-                string response = SendRequest(apiUrl);
+                string response = await SendRequest(apiUrl);
                 CoinInfoResult result = JsonConvert.DeserializeObject<CoinInfoResult>(response);
 
                 if (result.Status.ErrorCode == 0)
@@ -48,13 +51,13 @@ namespace CoinMarketCapAPI
             }
         }
 
-        private static string SendRequest(string url)
+        private static async Task<string> SendRequest(string url)
         {
-            using (var client = new WebClient())
-            {
-                client.Headers.Add("X-CMC_PRO_API_KEY", ApiKey);
-                return client.DownloadString(url);
-            }
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            request.Headers.Add("X-CMC_PRO_API_KEY", ApiKey);
+            using var response = await httpClient.SendAsync(request);
+            response.EnsureSuccessStatusCode();
+            return await response.Content.ReadAsStringAsync();
         }
     }
 

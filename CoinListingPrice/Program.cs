@@ -1,11 +1,8 @@
-﻿using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
-using System.Net.Http;
 using System.Threading.Tasks;
-using static Program;
-using ExchangePriceLib;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 class Program
 {
@@ -65,7 +62,7 @@ class Program
 
         ExchangePriceLib.FetchPrice fPrice = new ExchangePriceLib.FetchPrice();
 
-        string price =await fPrice.getCoinPrice(getCoinName, getExchangeName);
+        string price = await fPrice.getCoinPrice(getCoinName, getExchangeName);
     }
     public class ByBitResult
     {

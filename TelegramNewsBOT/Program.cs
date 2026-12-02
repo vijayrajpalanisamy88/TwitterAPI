@@ -1,17 +1,12 @@
-﻿using FirebaseHelper;
-using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Net.Http;
-using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
+using FirebaseHelper;
 using Telegram.Bot;
+using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
-using Telegram.Bot.Types.InputFiles;
-using static System.Net.Mime.MediaTypeNames;
 
 namespace TelegramNewsBOT
 {
@@ -23,7 +18,7 @@ namespace TelegramNewsBOT
             {
 
                 // Set up the bot client with your bot token
-                TelegramBotClient botClient = new TelegramBotClient("5436218821:AAH2l6lOSUjuUfsB70gmN5aEUemLLiOk-tU");
+                TelegramBotClient botClient = new TelegramBotClient(AppSecrets.Get("TELEGRAM_BOT_TOKEN"));
 
                 // Replace with the channel ID that you want to post to
                 string channelName = "@CryptoTalkiesNews_OpenAI";
@@ -31,7 +26,7 @@ namespace TelegramNewsBOT
                 string postCoinBasedNews = string.Empty;
                 string postSentimentValue = string.Empty;
 
-                List<string> getCoinNews = GetCoinNewsTweetfromFirebaseAsync();
+                List<string> getCoinNews = await GetCoinNewsTweetfromFirebaseAsync();
 
                 postCoinBasedNews = getCoinNews[0].ToString();
                 postSentimentValue = getCoinNews[1].ToString();
@@ -57,16 +52,16 @@ namespace TelegramNewsBOT
                     //    postCoinBasedNews = postCoinBasedNews + "<b><span class=\"tg-spoiler\"> <code>" + postSentimentValue + "</code></span></b>";
                     //}
                     // Send a text message to the channel
-                    await botClient.SendTextMessageAsync(channelName, tex, parseMode: ParseMode.Html);
+                    await botClient.SendMessage(channelName, tex, parseMode: ParseMode.Html);
                 }
 
                 string imageUrl = getCoinNews[1].ToString(); ;
 
                 // Send a photo from the URL to the channel
-                InputOnlineFile inputPhoto = new InputOnlineFile(imageUrl);
-                await botClient.SendPhotoAsync(channelName, inputPhoto);
+                InputFileUrl inputPhoto = InputFile.FromUri(imageUrl);
+                await botClient.SendPhoto(channelName, inputPhoto);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
 
             }
@@ -107,12 +102,12 @@ namespace TelegramNewsBOT
             return TweetContentList;
         }
 
-        private static List<string> GetCoinNewsTweetfromFirebaseAsync()
+        private static async Task<List<string>> GetCoinNewsTweetfromFirebaseAsync()
         {
             List<string> tweetlist = new List<string>();
             List<CoinNewsData> ar = new List<CoinNewsData>();
             FirebaseHelper.FirebaseHelper fh = new FirebaseHelper.FirebaseHelper();
-            ar = (List<CoinNewsData>)fh.GetAllCoinBasedNews().Result;
+            ar = (List<CoinNewsData>)await fh.GetAllCoinBasedNews();
             string TweetContent = String.Empty;
             if (ar.Count > 0)
             {
@@ -147,7 +142,7 @@ namespace TelegramNewsBOT
             {
                 try
                 {
-                    var apiKey = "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";
+                    var apiKey = AppSecrets.Get("OPENAI_API_KEY");
                     var apiUrl = "https://api.openai.com/v1/completions";
 
                     var requestData = new
@@ -162,13 +157,13 @@ namespace TelegramNewsBOT
                     var jsonRequest = JsonSerializer.Serialize(requestData);
                     var httpContent = new StringContent(jsonRequest, System.Text.Encoding.UTF8, "application/json");
 
-                    var response = await httpClient.PostAsync(apiUrl, httpContent);
+                    using var response = await httpClient.PostAsync(apiUrl, httpContent);
                     response.EnsureSuccessStatusCode();
 
                     var jsonResponse = await response.Content.ReadAsStringAsync();
                     dynamic responseData = JsonSerializer.Deserialize<dynamic>(jsonResponse);
 
-                    JsonDocument jsonDocument = JsonDocument.Parse(jsonResponse);
+                    using JsonDocument jsonDocument = JsonDocument.Parse(jsonResponse);
                     JsonElement root = jsonDocument.RootElement;
 
                     string generatedText = root.GetProperty("choices")[0].GetProperty("text").ToString();

@@ -1,11 +1,10 @@
-﻿using Firebase.Database;
-using Firebase.Database.Query;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
+using Firebase.Database;
+using Firebase.Database.Query;
 
 namespace NewCoinListingAutoDelete
 {
@@ -16,10 +15,10 @@ namespace NewCoinListingAutoDelete
         public string staticContent { get; set; }
         public string ListDateTime { get; set; }
         public string ListingCoinLink { get; set; }
-        public string AboutCoin { get; set;}
+        public string AboutCoin { get; set; }
 
         public string CoinIconURL { get; set; }
-        public string CoinIconURL64  { get; set; }
+        public string CoinIconURL64 { get; set; }
         public string CoinPrice { get; set; }
         public string ExchangeIconURL { get; set; }
 
@@ -63,9 +62,9 @@ namespace NewCoinListingAutoDelete
                             AboutCoin = item.Object.AboutCoin,
                             CoinIconURL = item.Object.CoinIconURL,
                             CoinIconURL64 = item.Object.CoinIconURL64,
-                            CoinPrice= item.Object.CoinPrice,
-                            ExchangeIconURL = item.Object.ExchangeIconURL 
-                            
+                            CoinPrice = item.Object.CoinPrice,
+                            ExchangeIconURL = item.Object.ExchangeIconURL
+
                         }
                     })
                     .ToList();
@@ -83,7 +82,7 @@ namespace NewCoinListingAutoDelete
                     .OrderByDescending(item => DateTime.ParseExact(item.Data.ListDateTime, "dd-MM-yyyy HH:mm:ss", CultureInfo.InvariantCulture))
                     .ToList();
 
-               
+
                 // Delete extra records
                 foreach (var record in Records)
                 {

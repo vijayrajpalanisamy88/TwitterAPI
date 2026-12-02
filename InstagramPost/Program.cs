@@ -1,30 +1,19 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Net.Http;
-using System.Text;
 using System.Threading.Tasks;
-using System.IO;
-using InstaSharp;
 using FirebaseHelper;
-using InstagramApiSharp;
-using InstagramApiSharp.API.Builder;
-using InstagramApiSharp.Classes;
-using InstagramApiSharp.Classes.Android.DeviceInfo;
-using InstagramApiSharp.Enums;
-using Facebook;
-using System.Net.Http.Headers;
 
 namespace InstagramPost
 {
     public class Program
     {
-        private static List<string> GetCoinNewsTweetfromFirebaseAsync()
+        private static async Task<List<string>> GetCoinNewsTweetfromFirebaseAsync()
         {
             List<string> tweetlist = new List<string>();
             List<CoinNewsData> ar = new List<CoinNewsData>();
             FirebaseHelper.FirebaseHelper fh = new FirebaseHelper.FirebaseHelper();
-            ar = (List<CoinNewsData>)fh.GetAllCoinNews().Result;
+            ar = await fh.GetAllCoinNews();
             string TweetContent = String.Empty;
             if (ar.Count > 0)
             {
@@ -55,9 +44,9 @@ namespace InstagramPost
 
         //static async Task Main(string[] args)
         //{
-        //    string accessToken = "EAAIlafnsCZBIBO7oDvdipLO9BahF13kNsLOnSh7xoETch1KODdAuPrrxxoDc6VdZBFIdJZAgk4lNS1AQBh2JT4EFgKndfJrSKDEB5CfbDzzObuDLQbsOMnVoJ2sdZCZAHIcTnb9PQZCiJlSj44Ax7unizzi2Qs7mdZCnv35FVOtercZAa0RZAk5x5VTfMu3xchYWFtafYJKANa74ZCnuROZCGsf4DyMsimblyYe3uRGK1nmmf3p2cfaazE4";
+        //    string accessToken = "REDACTED";
 
-        //    string access = "EAAIlafnsCZBIBO30Y38OtiZAlP0FY3lUWX8q7wahTEdL65jkAjSF6z4WSGnOalY2mathYirkRuF38mzb8yjkALWlExZAv6MQ9mF8ZADZB4ZBZBSGdldYg9KSs8Xb4kWCBXiN1LztMRNzEWNvbvuDoDeBZCsoBeLtUGzfK2WexZAfaWvpmDEKBTY0wsi4VyIPXNbxKvuSKWKMSuzcJMXsZB";
+        //    string access = "REDACTED";
         //    string url = "https://graph.facebook.com/v17.0/208984638375751?access_token=" + access;
 
         //    using (var httpClient = new HttpClient())
@@ -121,16 +110,13 @@ namespace InstagramPost
 
         static async Task Main(string[] args)
         {
-            List<string> getData = GetCoinNewsTweetfromFirebaseAsync();
+            List<string> getData = await GetCoinNewsTweetfromFirebaseAsync();
             string apiVersion = "v17.0";
             string igUserId = "319037010703846";
             string imageUrl = getData[1];
             bool isCarouselItem = false;
             string caption = getData[0];
-            string locationId = ""; // Optional
-            string userTags = ""; // Optional
-            string productTags = ""; // Optional
-            string accessToken = "EAAEDtsQ2sPsBO5MTs61ONRUrmqqGtiZBWWnr3ndLOauXXhLtrD9H2IPBgS2JNUHKuIt8N5ZBYoZBpIRZB3iSjyOGCVtCqbPU2D73TbDWtrBOvokGrM1nZBXAY8p4BVvOOSG3bhKDYBuZAnn4Vdbl8PPDYQGX9ZBzs6EPTunJgIZAuloJ3jnZBKkPf2xvWvkhAZAslmHivjf8vRGRcjFb6p";
+            string accessToken = AppSecrets.Get("FACEBOOK_ACCESS_TOKEN_10");
 
             using (var httpClient = new HttpClient())
             {
@@ -145,7 +131,7 @@ namespace InstagramPost
                 try
                 {
                     // Perform the POST request
-                    HttpResponseMessage response = await httpClient.PostAsync(requestUrl, null);
+                    using HttpResponseMessage response = await httpClient.PostAsync(requestUrl, null);
 
                     // Handle response
                     if (response.IsSuccessStatusCode)

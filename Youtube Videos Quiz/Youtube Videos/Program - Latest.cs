@@ -236,8 +236,8 @@ namespace YouTubeVideos
         public void GenerateVoiceoverWithPolly(string text, string outputFilePath)
         {
             // Replace with your AWS credentials
-            string accessKey = "AKIATR5PCK6ICGTZ54PW";
-            string secretKey = "aiaKW02t15zO5d0/FsMC2EIuS8I6Bbc9yd2RF1bO";
+            string accessKey = AppSecrets.Get("AWS_ACCESS_KEY_ID");
+            string secretKey = AppSecrets.Get("AWS_SECRET_ACCESS_KEY");
             var credentials = new BasicAWSCredentials(accessKey, secretKey);
 
             // Initialize Amazon Polly client
@@ -380,7 +380,7 @@ namespace YouTubeVideos
         //    {
         //        try
         //        {
-        //            var apiKey = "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";
+        //            var apiKey = "REDACTED";
         //            var apiUrl = "https://api.openai.com/v1/completions";
 
         //            var requestData = new
@@ -431,7 +431,7 @@ namespace YouTubeVideos
             {
                 try
                 {
-                    var apiKey = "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";
+                    var apiKey = AppSecrets.Get("OPENAI_API_KEY");
                     var apiUrl = "https://api.openai.com/v1/chat/completions"; // Updated endpoint for ChatGPT
 
                     // Define the request body for the ChatGPT API
@@ -488,7 +488,7 @@ namespace YouTubeVideos
 
             try
             {
-                var apiKey = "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"; // Your OpenAI API Key
+                var apiKey = AppSecrets.Get("OPENAI_API_KEY"); // Your OpenAI API Key
                 string apiUrl = "https://api.openai.com/v1/images/generations"; // OpenAI API endpoint
 
                 // Request body formatted using string interpolation
@@ -572,7 +572,7 @@ namespace YouTubeVideos
 
             try
             {
-                var apiKey = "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"; // Your OpenAI API Key
+                var apiKey = AppSecrets.Get("OPENAI_API_KEY"); // Your OpenAI API Key
                 string apiUrl = "https://api.openai.com/v1/images/generations"; // OpenAI API endpoint
 
                 // Request body formatted using string interpolation

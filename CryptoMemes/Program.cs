@@ -1,15 +1,10 @@
-﻿using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Net.Http;
-using System.Text;
-using System.Threading.Tasks;
-using System.Text.Json;
-using Newtonsoft.Json.Linq;
 using System.IO;
+using System.Net.Http;
 using System.Text.RegularExpressions;
-using JsonSerializer = System.Text.Json.JsonSerializer;
+using System.Threading.Tasks;
+using Newtonsoft.Json;
 
 namespace CryptoMemes
 {
@@ -52,7 +47,7 @@ namespace CryptoMemes
 
 
             // Your OpenAI API key
-            string apiKey = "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";
+            string apiKey = AppSecrets.Get("OPENAI_API_KEY");
 
 
             // OpenAI API endpoint
@@ -77,7 +72,7 @@ namespace CryptoMemes
                 StringContent content = new StringContent(requestBody, System.Text.Encoding.UTF8, "application/json");
 
                 // Send POST request to OpenAI API
-                HttpResponseMessage response = await httpClient.PostAsync(apiUrl, content);
+                using HttpResponseMessage response = await httpClient.PostAsync(apiUrl, content);
 
                 // Handle response
                 if (response.IsSuccessStatusCode)
@@ -152,6 +147,6 @@ namespace CryptoMemes
             }
         }
 
-     
+
     }
 }

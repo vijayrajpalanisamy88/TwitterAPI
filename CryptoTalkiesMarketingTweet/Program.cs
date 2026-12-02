@@ -1,4 +1,3 @@
-﻿using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -8,17 +7,16 @@ using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
-using Tweetinvi;
-using Tweetinvi.Parameters;
+using Newtonsoft.Json.Linq;
 
 namespace CryptoTalkiesMarketingTweet
 {
     class Program
     {
-        private static string customer_key = "3KrYOh8RFxKHdfQGSKG8xQzlk";
-        private static string customer_key_secret = "6biQYZe08inW8zhTZBNZv1xx1LYSAhX3bsHKqBbhMEfOByDsn3";
-        private static string access_key = "1908835727980240896-wH7XEmAzDfJAOpaxcxDDgHC7jeJGkt";
-        private static string access_key_secret = "3eqBMJ9zhgJV13ZMAzxzbXw8QTjGmhpr2PXzxOWw0EJHt";
+        private static string customer_key = AppSecrets.Get("TWITTER_CONSUMER_KEY");
+        private static string customer_key_secret = AppSecrets.Get("TWITTER_CONSUMER_SECRET");
+        private static string access_key = AppSecrets.Get("TWITTER_ACCESS_TOKEN");
+        private static string access_key_secret = AppSecrets.Get("TWITTER_ACCESS_TOKEN_SECRET");
 
         static async Task Main(string[] args)
         {
@@ -46,7 +44,7 @@ namespace CryptoTalkiesMarketingTweet
             using (var content = new MultipartFormDataContent())
             {
                 content.Add(mediaFile, "media", Path.GetFileName(imagePath));
-                var response = await client.PostAsync(uploadUrl, content);
+                using var response = await client.PostAsync(uploadUrl, content);
                 var responseString = await response.Content.ReadAsStringAsync();
                 var jsonResponse = JObject.Parse(responseString);
                 var mediaId = jsonResponse["media_id_string"].ToString();
@@ -68,13 +66,13 @@ namespace CryptoTalkiesMarketingTweet
             };
             var jsonContent = new StringContent(JObject.FromObject(tweetContent).ToString(), Encoding.UTF8, "application/json");
 
-            var request = new HttpRequestMessage(HttpMethod.Post, tweetUrl)
+            using var request = new HttpRequestMessage(HttpMethod.Post, tweetUrl)
             {
                 Headers = { Authorization = new AuthenticationHeaderValue("Bearer", access_key) },
                 Content = jsonContent
             };
 
-            var response = await client.SendAsync(request);
+            using var response = await client.SendAsync(request);
             var responseString = await response.Content.ReadAsStringAsync();
             var jsonResponse = JObject.Parse(responseString);
             Console.WriteLine(jsonResponse);

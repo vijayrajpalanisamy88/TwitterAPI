@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Net;
 
@@ -17,9 +17,9 @@ public class FTPUploader
 
     public void UploadFile(byte[] fileContents, string remoteFilePath)
     {
-      // string ftpFullPath = "ftp://" + ftpServer + remoteFilePath;
+        // string ftpFullPath = "ftp://" + ftpServer + remoteFilePath;
 
-        string ftpFullPath =  remoteFilePath.TrimStart('/');
+        string ftpFullPath = remoteFilePath.TrimStart('/');
         //CreateDirectoryIfNotExists(remoteFilePath);
 
         FtpWebRequest request = (FtpWebRequest)WebRequest.Create(ftpFullPath);
@@ -28,7 +28,7 @@ public class FTPUploader
 
         request.ContentLength = fileContents.Length;
 
-      
+
 
         try
         {
@@ -65,7 +65,7 @@ public class FTPUploader
         FtpWebRequest request = (FtpWebRequest)WebRequest.Create(ftpFullPath);
         request.Method = WebRequestMethods.Ftp.MakeDirectory;
         request.Credentials = new NetworkCredential(ftpUsername, ftpPassword);
-                                     
+
         try
         {
             using (FtpWebResponse response = (FtpWebResponse)request.GetResponse())
@@ -87,5 +87,5 @@ public class FTPUploader
         }
     }
 
-    
+
 }

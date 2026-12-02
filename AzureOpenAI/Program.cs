@@ -1,15 +1,9 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Net.Http.Headers;
-using System.Net.Http;
-using System.Text;
+using System;
+using System.ClientModel;
 using System.Threading.Tasks;
 using Azure;
-using Azure.AI.TextAnalytics;
-using Newtonsoft.Json;
-using static System.Environment;
 using Azure.AI.OpenAI;
+using OpenAI.Chat;
 
 
 namespace AzureOpenAI
@@ -19,27 +13,32 @@ namespace AzureOpenAI
     {
         static async Task Main(string[] args)
         {
-            OpenAIClient client = new OpenAIClient(
+            AzureOpenAIClient client = new AzureOpenAIClient(
      new Uri("https://cryptobot.openai.azure.com/"),
-     new AzureKeyCredential(Environment.GetEnvironmentVariable("b3352acb42f74172ab76e28381921cfe")));
+     new AzureKeyCredential(Environment.GetEnvironmentVariable("AZURE_OPENAI_API_KEY")));
+
+            ChatClient chatClient = client.GetChatClient("CryptoBotDeploy");
 
             // ### If streaming is selected
-            Response<StreamingChatCompletions> response = await client.GetChatCompletionsStreamingAsync(
-                deploymentOrModelName: "CryptoBotDeploy",
-                new ChatCompletionsOptions()
+            AsyncCollectionResult<StreamingChatCompletionUpdate> response = chatClient.CompleteChatStreamingAsync(
+                new ChatMessage[]
                 {
-                    Messages =
-                    {
-            new ChatMessage(ChatRole.System, @"You are an AI assistant that helps people find information."),
-            
-                    },
+            new SystemChatMessage(@"You are an AI assistant that helps people find information."),
+
+                },
+                new ChatCompletionOptions()
+                {
                     Temperature = (float)0.7,
-                    MaxTokens = 800,
-                    NucleusSamplingFactor = (float)0.95,
+                    MaxOutputTokenCount = 800,
+                    TopP = (float)0.95,
                     FrequencyPenalty = 0,
                     PresencePenalty = 0,
                 });
-            
+
+            // The 2.x client sends the request lazily, when the stream is enumerated.
+            await foreach (StreamingChatCompletionUpdate update in response)
+            {
+            }
 
 
         }
