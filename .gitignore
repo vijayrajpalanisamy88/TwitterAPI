@@ -69,3 +69,5 @@ Youtube Videos Quiz/Youtube Videos/client_secret.json
 client_secret*.json
 *service_account*.json
 token.json
+WTelegram.session
+*.session

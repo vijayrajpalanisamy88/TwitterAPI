@@ -1,95 +1,98 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
-using TeleSharp.TL;
-using TeleSharp.TL.Channels;
-using TeleSharp.TL.Contacts;
-using TLSharp.Core;
-
+using TL;
 
 namespace TelegramExtractor
 {
     public class Program
     {
+        // Telegram returns at most 200 participants per request.
+        private const int PageSize = 200;
+
         static async Task Main()
         {
-
             await ExtractActiveMembers();
-
         }
 
         static async Task ExtractActiveMembers()
         {
-            // Replace the placeholders with your actual API credentials
-            string apiId = "YOUR_API_ID";
-            string apiHash = "YOUR_API_HASH";
-
-            // Initialize the Telegram client
-            var client = new TelegramClient(int.Parse(apiId), apiHash);
-
-            // Connect to the Telegram server
-            await client.ConnectAsync();
-
-            // Prompt the user to enter their phone number and login
-            Console.WriteLine("Please enter your phone number (with the country code):");
-            string phoneNumber = Console.ReadLine();
-            var hash = await client.SendCodeRequestAsync(phoneNumber);
-            Console.WriteLine("Please enter the received code:");
-            string code = Console.ReadLine();
-            var user = await client.MakeAuthAsync(phoneNumber, hash, code);
-
-            // Prompt the user to select a channel
-            Console.WriteLine("Please enter the username of the channel:");
-            string channelUsername = Console.ReadLine();
-
-            // Resolve the username to the input channel
-            var inputChannel = new TLInputChannel
+            // Only surface WTelegramClient warnings and errors (level 3+), not protocol chatter.
+            WTelegram.Helpers.Log = (level, message) =>
             {
-                ChannelId = 0,
-                AccessHash = 0
+                if (level >= 3)
+                {
+                    Console.Error.WriteLine(message);
+                }
             };
-            var resolvedPeer = await client.ResolveUsernameAsync(channelUsername);
-            if (resolvedPeer is TLResolvedPeer resolvedChannel)
+
+            // Credentials come from TELEGRAM_API_ID / TELEGRAM_API_HASH (https://my.telegram.org/apps).
+            // The phone number, login code and optional 2FA password are prompted interactively.
+            // The login session is cached in WTelegram.session (git-ignored) so later runs skip the code prompt.
+            using var client = new WTelegram.Client(Config);
+            await client.LoginUserIfNeeded();
+
+            Console.WriteLine("Please enter the username of the channel:");
+            string channelUsername = Console.ReadLine()?.Trim().TrimStart('@');
+
+            Contacts_ResolvedPeer resolved = await client.Contacts_ResolveUsername(channelUsername);
+            if (resolved.Chat is not Channel channel)
             {
-                inputChannel.ChannelId = resolvedChannel.Chats[0].Id;
-                inputChannel.AccessHash = (long)resolvedChannel.Chats[0].AccessHash;
+                Console.WriteLine($"'{channelUsername}' is not a channel or supergroup.");
+                return;
             }
 
-            // Get the channel participants
-            var request = new TLRequestGetParticipants
-            {
-                Channel = inputChannel,
-                Filter = new TLChannelParticipantsRecent(),
-                Offset = 0,
-                Limit = int.MaxValue
-            };
-            var participants = await client.SendRequestAsync<TLChannelsChannelParticipants>(request);
-
-            // Extract active members
+            // Page through the "recent" participants list and keep members who are present or recently left.
             var activeMembers = new List<string>();
-            foreach (var participant in participants.Participants)
+            for (int offset = 0; ; offset += PageSize)
             {
-                if (participant is TLChannelParticipant participantItem &&
-                    (participantItem.Status is TLChannelParticipantStatusRecentlyLeft ||
-                    participantItem.Status is TLChannelParticipantStatusCreator ||
-                    participantItem.Status is TLChannelParticipantStatusEditor ||
-                    participantItem.Status is TLChannelParticipantStatusMember))
+                Channels_ChannelParticipants page = await client.Channels_GetParticipants(
+                    channel, new ChannelParticipantsRecent(), offset, PageSize, 0);
+
+                foreach (ChannelParticipantBase participant in page.participants)
                 {
-                    var userItem = participants.Users.First(u => u.Id == participantItem.UserId) as TLUser;
-                    activeMembers.Add(userItem.Username ?? userItem.FirstName);
+                    bool isActive = participant is ChannelParticipant
+                        || participant is ChannelParticipantSelf
+                        || participant is ChannelParticipantCreator
+                        || participant is ChannelParticipantAdmin
+                        || participant is ChannelParticipantLeft;
+
+                    if (isActive && page.users.TryGetValue(participant.UserId, out User user))
+                    {
+                        activeMembers.Add(user.MainUsername ?? user.first_name);
+                    }
+                }
+
+                if (page.participants.Length < PageSize)
+                {
+                    break;
                 }
             }
 
-            // Output the list of active members
             Console.WriteLine($"Active members in channel '{channelUsername}':");
-            foreach (var member in activeMembers)
+            foreach (string member in activeMembers)
             {
                 Console.WriteLine(member);
             }
         }
 
+        private static string Config(string what)
+        {
+            switch (what)
+            {
+                case "api_id": return AppSecrets.Get("TELEGRAM_API_ID");
+                case "api_hash": return AppSecrets.Get("TELEGRAM_API_HASH");
+                case "phone_number": return Prompt("Please enter your phone number (with the country code):");
+                case "verification_code": return Prompt("Please enter the received code:");
+                case "password": return Prompt("Please enter your two-step verification password:");
+                default: return null; // let WTelegramClient use its defaults
+            }
+        }
 
-
+        private static string Prompt(string message)
+        {
+            Console.WriteLine(message);
+            return Console.ReadLine();
+        }
     }
 }
