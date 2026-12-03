@@ -354,7 +354,7 @@ namespace MediumPostContentAPI
                             new
                             {
                                 role = "user",
-                                content = "Write a Medium post Title about this " + mediumContent + " content. Make the title with emotions like user will curious to click this medium article along with SEO trending in less than 85 characters length"
+                                content = "Write a Medium post Title about this " + mediumContent + " content. Make the title with emotions like user will curious to click this medium article along with SEO trending in less than 85 characters length. Do not use any emojis, hashtags or quotation marks. Return only the title text."
                             }
                         },
                         temperature = 0.7,
@@ -881,6 +881,9 @@ namespace MediumPostContentAPI
             string t = title.Trim();
             t = Regex.Replace(t, @"^(title\s*:\s*)", "", RegexOptions.IgnoreCase);
             t = t.Replace("**", "").Replace("#", "").Trim();
+            // Remove emojis and pictographic symbols (surrogate pairs, symbol chars, variation selectors, joiners)
+            t = Regex.Replace(t, "\\p{Cs}|\\p{So}|[\\uFE0E\\uFE0F\\u200D\\u20E3]", "");
+            t = Regex.Replace(t, @"\s{2,}", " ").Trim();
             t = t.Trim('"', '\'', '“', '”', '‘', '’', '*', ' ');
             return t;
         }
